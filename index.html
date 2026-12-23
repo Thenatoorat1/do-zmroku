@@ -1347,7 +1347,7 @@ const SMA=[[.1,1],[.24,2],[.38,5],[.5,6],[.85,7],[9,1]];
 /* odległość tułowia od osi arkusza w px gry; w pościgu i walce zostaje dawne ustawienie */
 const ZOFF={lazega:20,kulejaca:20,muffinek:21},ZCALM={idle:1,wander:1,investigate:1};
 function drawZSprite(z){
-  const T=ZT[z.type],[n,i,flip]=zFrame(z);const X=T.xa&&T.xa[n];const[sx,sy,w,h,ax,ay]=X?X.m[i]:T.meta.a[n][i];const k=T.H/T.meta.H;
+  const T=ZT[z.type],[n,i,flip]=zFrame(z);const X=T.xa&&T.xa[n]&&okI(T.xa[n].img)?T.xa[n]:null;const[sx,sy,w,h,ax,ay]=X?X.m[i]:T.meta.a[n][i];const k=T.H/T.meta.H*(X&&X.k||1);
   const off=ZOFF[z.type],ox=off?turnOff(z,off,!ZCALM[z.state]||z.down||z.lunge||z.rage||z.thr||z.da):0;
   ctx.save();ctx.translate(z.x+ox,z.y+(z.z||0)+2+(z.jy||0));ctx.scale((z.face||1)*(flip?-1:1)*k,k);ctx.drawImage(X?X.img:T.img,sx,sy,w,h,-ax,-ay,w,h);ctx.restore();
 }
@@ -3677,7 +3677,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.19.6';
+const GAME_VER='0.20.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -3868,18 +3868,21 @@ function mzEnd(z,tired,later){z.sprinting=false;z.sprintCD=tired>0?4+R()*2:2;if(
 function mzPre(z,dt){
   if(z.dead||z.state==='killed')return;
   if(z.limp0==null)z.limp0=z.limp;
+  if(z.runAtk&&z.state!=='attack')z.runAtk=false;
   if(z.tiredT>0){z.tiredT-=dt;z.moving=false;if(!(z.hitT>0))z.stagger=Math.max(z.stagger||0,dt*2.5);z.limp=z.limp0;return}
   if(z.sprintCD>0)z.sprintCD-=dt;
   if(z.tp>0&&z.state==='chase'){z.tiredT=z.tp;z.tp=0;return}
   const p=player;
   if(z.sprinting){
-    if(z.state==='attack')mzEnd(z,1.4,true);
+    z.mzT+=dt;
+    if(z.state==='attack'){z.runAtk=true;mzEnd(z,1.4,true)}
     else if(z.state!=='chase'||z.stair||z.down||z.f!==p.f||p.dead)mzEnd(z,0);
     else{z.sprintT-=dt;if(z.sprintT<=0)mzEnd(z,2.8)}}
   else if(z.state==='chase'&&!(z.alertT>0)&&!(z.sprintCD>0)&&!z.stair&&!z.down&&z.f===p.f&&!p.dead&&!p.hidden&&Math.abs(p.x-z.x)>130){
-    z.sprinting=true;z.sprintT=MZ_SPRINT;snd('zombie_ryk',z.x,.8)||sfx('groan',z.x);emitNoise(z.x,z.f,170,'zombie');
+    z.sprinting=true;z.mzT=0;z.sprintT=MZ_SPRINT+.35;snd('zombie_ryk',z.x,.8)||sfx('groan',z.x);emitNoise(z.x,z.f,170,'zombie');
     if(!G.mzWarned&&Math.abs(p.x-z.x)<800){G.mzWarned=true;toast('Maratończyk zerwał się do biegu. Schowaj się, uciekaj albo walcz, zanim zacznie.',3000)}}
-  z.limp=z.sprinting?MZ_LIMP:z.limp0}
+  /* zryw: najpierw przysiada, pełną prędkość ma po pół sekundy */
+  z.limp=z.sprinting?lerp(z.limp0,MZ_LIMP,clamp((z.mzT-.2)/.3,0,1)):z.limp0}
 /* --- Śmieciarz: wolny w pościgu i plucie z odległości --- */
 const SZ_REL=4;
 const SZP=[],SZB=[],SZPUD=[];
@@ -4680,6 +4683,32 @@ zFrame=(function(_f){return function(z){if(!z.bloat)return _f(z);const v=z.bloat
   if(z.hitT>0||z.alertT>0)return['walk_'+v,0];
   if(z.stair||z.moving)return['walk_'+v,Math.floor((z.walkP||0)*1.5)%8];
   return['walk_'+v,Math.floor((time+z.ph)*4)%8]}})(zFrame);
+/* --- nowe arkusze (komórka 288): bieg Maratończyka z zrywem, atakiem, trafieniem i śmiercią w biegu oraz chód Śmieciarza --- */
+const row288=(r,ax)=>Array.from({length:8},(_,i)=>[i*288,r*288,288,288,ax,277.5]);
+{const M=loadImg('a/npc/maratonczyk_bieg.webp'),X=ZT.maratonczyk.xa=ZT.maratonczyk.xa||{};
+  ['run','run_start','run_attack','run_hit','run_death'].forEach((n,r)=>X[n]={img:M,m:row288(r,150),k:.933});
+  (ZT.smieciarz.xa=ZT.smieciarz.xa||{}).walk={img:loadImg('a/npc/smieciarz_chod.webp'),m:row288(0,144),k:.887}}
+/* droga w px na pełny cykl; walkP rośnie o 0,075 na każdy px */
+const MZ_CYC=270,SM_CYC=105,mzStep=z=>z.walkP/.075/MZ_CYC*8;
+const MZ_ATK=[[.14,0],[.28,1],[.44,2],[.62,3],[.74,4],[.86,5],[1,6],[9,7]],MZ_START=[.08,.17,.25,.32,.38,.44,.5,.56];
+zFrame=(function(_f){return function(z){const r=_f(z);
+  if(z.type==='smieciarz'&&!z.bloat){if(r[0]==='walk'&&xaOk(z,'walk'))r[1]=Math.floor(z.walkP/.075/SM_CYC*8)%8;return r}
+  if(z.type!=='maratonczyk'||!xaOk(z,'run'))return r;
+  if(z.dead)return r[0]==='run_death'?[r[0],Math.min(7,Math.floor(z.da.t*12.5))]:r;
+  if(r[0]==='attack'&&(z.runAtk||z.sprinting))return['run_attack',MZ_ATK.find(q=>z.atk<q[0])[1]];
+  if(!z.sprinting)return r;
+  if(r[0]==='hit'){z.rp=null;return z.mzT>.3?['run_hit',r[1]]:r}
+  if(r[0]==='run'){if(z.mzT<.56){z.rp=null;return['run_start',Math.max(0,MZ_START.findIndex(t=>z.mzT<t))]}
+    /* po zrywie i po trafieniu bieg zaczyna się od pasującej klatki */
+    if(z.rp==null)z.rp=6-mzStep(z);return['run',((Math.floor(mzStep(z)+z.rp+1e-6)%8)+8)%8]}
+  return r}})(zFrame);
+/* zabity w biegu pada na brzuch i sunie z rozpędu */
+const MZ_SLIDE=[0,60,118,172,216,248,266,272];
+killZombie=(function(_k){return function(z,dir){const was=z.dead,run=z.type==='maratonczyk'&&z.sprinting&&z.mzT>.3&&!z.stair&&xaOk(z,'run_death');_k(z,dir);
+  if(run&&!was&&z.dead&&z.da&&(z.da.n==='death_fall'||z.da.n==='kick_fall')){z.da.n='run_death';z.slide=0}}})(killZombie);
+updZombie=(function(_u){return function(z,dt){const r=_u(z,dt);
+  if(z.dead&&z.slide!=null&&z.da){const t=Math.min(7,z.da.t*12.5),i=Math.floor(t),o=lerp(MZ_SLIDE[i],MZ_SLIDE[Math.min(7,i+1)],t-i)*.6;moveEnt(z,(z.face||1)*(o-z.slide));z.slide=t>=7?null:o}
+  return r}})(updZombie);
 /* --- rysowanie: osobne arkusze, wygaszona prawa krawędź komórki przy wybuchu --- */
 const FCV=document.createElement('canvas');FCV.width=FCV.height=256;const FCX=FCV.getContext('2d');
 drawZSprite=(function(_d){return function(z){if(!z.bloat)return _d(z);
