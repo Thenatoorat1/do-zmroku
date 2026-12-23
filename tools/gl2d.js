@@ -116,14 +116,29 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec2 d=.5/u_src;vec3 c=(texture(u_tex,
  float l=max(c.r,max(c.g,c.b));float w=clamp((l-u_thr)/u_knee,0.,1.);w=w*w*(3.-2.*w);o=vec4(c*w,1.);}`,['u_tex','u_src','u_thr','u_knee']);
     this.ppost=mkp(`#version 300 es
 precision highp float;uniform sampler2D u_scene;uniform sampler2D u_b1;uniform sampler2D u_b2;uniform sampler2D u_b3;uniform vec2 u_res;
-uniform float u_bloom;uniform vec3 u_gain;uniform vec3 u_lift;uniform float u_sat;uniform float u_con;out vec4 o;
+uniform float u_bloom;uniform vec3 u_gain;uniform vec3 u_lift;uniform float u_sat;uniform float u_con;
+uniform float u_time;uniform float u_fog;uniform float u_rain;uniform float u_scroll;uniform float u_hz;uniform float u_day;out vec4 o;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
 void main(){vec2 uv=gl_FragCoord.xy/u_res;vec3 c=texture(u_scene,uv).rgb;
+ if(u_fog>.001){float asp=u_res.x/u_res.y;vec2 q=vec2((uv.x*asp*2.2)+u_scroll*.0006,uv.y*2.6);
+  float n=fbm(q+vec2(u_time*.05,0.))*.65+fbm(q*1.9-vec2(u_time*.08,u_time*.01))*.35;
+  float band=smoothstep(.0,.35,1.-abs(uv.y-u_hz)*1.6);
+  vec3 fc=mix(vec3(.55,.58,.6),vec3(.12,.14,.17),1.-u_day);
+  float a=clamp(u_fog*(.25+.75*band)*(n*1.5-.1),0.,.75);c=mix(c,fc,a);}
+ if(u_rain>.001){vec2 p=gl_FragCoord.xy;float acc=0.;
+  for(int L=0;L<2;L++){float sc=L==0?22.:37.,sp=L==0?900.:1250.;vec2 r=vec2(p.x+p.y*.18,p.y);r.x=r.x/sc+float(L)*7.3;float col=floor(r.x);float f=fract(r.x);
+   float off=h21(vec2(col,float(L)));float y=fract((r.y+u_time*sp+off*2000.)/(260.+off*220.));
+   float streak=smoothstep(.0,.015,y)*(1.-smoothstep(.015,.09,y));float w=smoothstep(.5,.0,abs(f-.5)*2.4);
+   acc+=streak*w*step(.35,h21(vec2(col*1.7,float(L)+3.)))*(L==0?.5:.8);}
+  c+=vec3(.55,.62,.7)*acc*u_rain*.14;c=mix(c,vec3(dot(c,vec3(.33))),u_rain*.12);}
  vec3 b=texture(u_b1,uv).rgb*.5+texture(u_b2,uv).rgb*.35+texture(u_b3,uv).rgb*.35;
  c=c+b*u_bloom-c*b*u_bloom*.35;
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,u_sat);
  c=c*u_gain+u_lift*(1.-c);
  c=(c-.5)*u_con+.5;
- o=vec4(clamp(c,0.,1.),1.);}`,['u_scene','u_b1','u_b2','u_b3','u_bloom','u_gain','u_lift','u_sat','u_con']);
+ o=vec4(clamp(c,0.,1.),1.);}`,['u_scene','u_b1','u_b2','u_b3','u_bloom','u_gain','u_lift','u_sat','u_con','u_time','u_fog','u_rain','u_scroll','u_hz','u_day']);
     this.fx={bloom:.45,thr:.62,knee:.35,gain:[1,1,1],lift:[0,0,0],sat:1,con:1}}
   _fsq(w,h){const gl=this.gl,B=this.vb,q=[0,0,w,0,w,h,0,0,w,h,0,h];
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
@@ -152,7 +167,7 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec3 c=texture(u_scene,uv).rgb;
     const P=this.ppost;gl.useProgram(P.p);gl.uniform2f(P.u.u_res,W,H);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.sceneRT.t);gl.uniform1i(P.u.u_scene,0);
     for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,this.bl[i][0].t);gl.uniform1i(P.u['u_b'+(i+1)],1+i)}
-    gl.uniform1f(P.u.u_bloom,f.bloom>0?f.bloom:0);gl.uniform3fv(P.u.u_gain,f.gain);gl.uniform3fv(P.u.u_lift,f.lift);gl.uniform1f(P.u.u_sat,f.sat);gl.uniform1f(P.u.u_con,f.con);
+    gl.uniform1f(P.u.u_bloom,f.bloom>0?f.bloom:0);gl.uniform3fv(P.u.u_gain,f.gain);gl.uniform3fv(P.u.u_lift,f.lift);gl.uniform1f(P.u.u_sat,f.sat);gl.uniform1f(P.u.u_con,f.con);gl.uniform1f(P.u.u_time,f.time||0);gl.uniform1f(P.u.u_fog,f.fog||0);gl.uniform1f(P.u.u_rain,f.rain||0);gl.uniform1f(P.u.u_scroll,f.scroll||0);gl.uniform1f(P.u.u_hz,f.hz||.7);gl.uniform1f(P.u.u_day,f.day==null?1:f.day);
     this._fsq(W,H);
     gl.activeTexture(gl.TEXTURE0);gl.enable(gl.BLEND);
     // przywróć cel do następnej klatki
