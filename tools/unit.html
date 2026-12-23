@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><canvas id=a width=600 height=400></canvas><canvas id=b width=600 height=400></canvas>
+<script src="_gl2d_test.js"></script>
+<script>
+function scene(c,img){
+  c.fillStyle='#223';c.fillRect(0,0,600,400);
+  // gradients
+  let g=c.createLinearGradient(0,0,200,0);g.addColorStop(0,'rgba(255,200,0,1)');g.addColorStop(1,'rgba(255,0,0,0)');c.fillStyle=g;c.fillRect(10,10,200,60);
+  g=c.createRadialGradient(300,60,0,300,60,50);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(0,0,255,0)');c.fillStyle=g;c.fillRect(240,5,120,110);
+  g=c.createRadialGradient(450,60,5,470,70,45);g.addColorStop(0,'#fff');g.addColorStop(1,'#080');c.fillStyle=g;c.fillRect(400,10,150,100);
+  // rounded rect + dashed stroke
+  c.beginPath();c.moveTo(30,130);c.arcTo(180,120,180,200,20);c.arcTo(180,200,20,200,20);c.arcTo(20,200,20,120,20);c.arcTo(20,120,180,120,20);c.closePath();c.fillStyle='rgba(200,100,50,.7)';c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.setLineDash([8,6]);c.stroke();c.setLineDash([]);
+  // overlapping ellipses alpha (union)
+  c.beginPath();c.ellipse(260,160,50,30,0,0,7);c.ellipse(300,170,50,30,0.3,0,7);c.fillStyle='rgba(0,200,200,.5)';c.fill();
+  // nested clips
+  c.save();c.beginPath();c.rect(380,130,100,80);c.clip();c.beginPath();c.arc(430,170,55,0,7);c.clip();c.fillStyle='#e33';c.fillRect(370,120,200,100);c.fillStyle='#fff';c.fillRect(420,100,10,200);c.restore();
+  c.fillStyle='#3e3';c.fillRect(490,130,30,30);
+  // text
+  c.font='700 28px "Crimson Pro",Georgia,serif';c.textAlign='center';c.fillStyle='#d9432e';c.fillText('Zombie!',100,260);
+  c.font='600 15px Arial';c.textAlign='left';c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=4;c.strokeText('Outline text',200,260);c.fillStyle='#fff';c.fillText('Outline text',200,260);
+  // glow shadow
+  c.save();c.shadowColor='rgba(240,200,120,.95)';c.shadowBlur=16;c.drawImage(img,20,290,64,64);c.restore();
+  c.save();c.shadowColor='rgba(255,50,100,.9)';c.shadowBlur=12;c.fillStyle='#ff6688';c.fillRect(120,310,60,20);c.font='700 30px Arial';c.fillText('NEON',200,335);c.restore();
+  // transforms/rotate sprite, flip, partial
+  c.save();c.translate(330,320);c.rotate(.4);c.scale(-1,1);c.drawImage(img,0,0,32,32,0,0,64,64);c.restore();
+  c.save();c.translate(430,320);c.scale(1.3,0.5);c.globalAlpha=.6;c.drawImage(img,-20,-20,40,40);c.restore();
+  // composite
+  c.save();c.globalCompositeOperation='lighter';g=c.createRadialGradient(540,330,0,540,330,40);g.addColorStop(0,'rgba(255,150,50,.8)');g.addColorStop(1,'rgba(255,150,50,0)');c.fillStyle=g;c.fillRect(490,290,100,80);c.restore();
+  c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba(120,60,200,.6)';c.fillRect(480,280,40,40);c.restore();
+  c.save();c.globalCompositeOperation='destination-out';g=c.createRadialGradient(560,200,0,560,200,30);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(520,170,80,60);c.restore();
+  // line caps/joins
+  c.strokeStyle='#ff0';c.lineWidth=8;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(20,370);c.lineTo(60,385);c.lineTo(100,365);c.stroke();c.lineCap='butt';c.lineJoin='miter';
+  c.beginPath();c.arc(560,370,18,-Math.PI/2,Math.PI*1.2);c.lineWidth=4;c.strokeStyle='#d6a23a';c.stroke();
+}
+window.run=function(){
+  const img=new Image();img.src='a/icons_items.webp';
+  return new Promise(r=>img.onload=()=>{
+    const ca=document.getElementById('a'),cb=document.getElementById('b');
+    const g=new GL2D(ca);g.beginFrame();scene(g,img);g.flush();const A=ca.toDataURL();
+    scene(cb.getContext('2d'),img);r([A,cb.toDataURL()])})}
+</script>
