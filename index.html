@@ -3655,7 +3655,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.19.4';
+const GAME_VER='0.19.5';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -4131,6 +4131,20 @@ ANI.szczur={wan:40,inv:150,run:215,sense:1.3,wm:.7,rm:.5,ign:true,invRun:true,
 /* ---------- KRUK ---------- */
 let DARKT=0;const FEA=[];
 function featherBurst(x,y,n){for(let i=0;i<n;i++)FEA.push({x,y,vx:(R()-.5)*160,vy:-30-R()*90,r:R()*6,vr:(R()-.5)*8,t:0,life:1.3+R()*.8})}
+/* kruk w powietrzu: osobny arkusz (lot, szybowanie, zawis, zwrot, nurkowanie, start, lądowanie, trafienie i śmierć w locie) */
+const KRM={"lot":[[4,4,103,67,52,108],[111,4,112,56,54,96],[227,4,124,31,59,70],[355,4,114,47,55,60],[473,4,103,62,52,60],[580,4,112,59,61,62],[696,4,118,30,67,69],[818,4,104,54,53,95]],"nurk":[[926,4,103,67,52,108],[1033,4,97,62,57,88],[1134,4,75,74,39,91],[1213,4,69,80,36,94],[1286,4,123,107,59,121],[1413,4,99,97,66,111],[1516,4,102,71,52,64],[1622,4,103,67,52,108]],"start":[[1729,4,90,57,52,55],[1823,4,97,66,52,64],[1924,4,96,93,55,92],[4,115,101,56,54,56],[109,115,113,58,62,63],[226,115,117,42,66,81],[347,115,106,55,55,107],[457,115,103,67,52,126]],"ladowanie":[[564,115,103,67,52,149],[671,115,112,56,54,126],[787,115,124,31,59,90],[915,115,96,69,52,93],[1015,115,87,94,48,103],[1106,115,95,89,52,87],[1205,115,97,66,52,64],[1306,115,90,57,52,55]],"smierc_lot":[[1400,115,103,67,52,149],[1507,115,87,97,53,158],[1598,115,99,81,53,136],[1701,115,89,99,52,133],[1794,115,74,111,44,116],[1872,115,99,81,56,79],[4,230,102,43,56,41],[110,230,105,28,58,26]],"traf_lot":[[219,230,103,67,52,108],[326,230,91,95,59,127],[421,230,102,78,59,97],[527,230,110,57,65,62],[641,230,103,58,54,51],[748,230,109,67,56,59],[861,230,117,39,66,71],[982,230,103,67,52,108]],"szybowanie":[[1089,230,124,34,59,73],[1217,230,124,31,59,70],[1345,230,124,30,59,69],[1473,230,124,31,59,70],[1601,230,124,31,59,70],[1729,230,124,32,59,71],[1857,230,124,34,59,73],[4,329,124,35,59,74]],"zawis":[[132,329,102,74,52,105],[238,329,110,73,61,104],[352,329,115,57,58,88],[471,329,111,67,49,71],[586,329,100,79,49,72],[690,329,105,80,49,71],[799,329,112,57,63,82],[915,329,109,68,60,99]],"zwrot":[[1028,329,103,67,52,108],[1135,329,101,81,53,119],[1240,329,114,82,49,117],[1358,329,131,60,61,95],[1493,329,134,51,63,86],[1631,329,115,77,60,112],[1750,329,101,81,48,119],[1855,329,103,67,51,108]]};
+ZT.kruk.xa={};{const img=loadImg('a/npc/kruk_lot.webp');for(const[n,m]of Object.entries(KRM))ZT.kruk.xa[n]={img,m}}
+const KR_GND=33,KR_AIR=['fly','aim','dive','away','desc'];
+/* trzy machnięcia, potem krótkie szybowanie ze skrzydłami w tej samej pozycji */
+function krFlap(z,v,dt){v.ft=(v.ft||0)+dt*12;const c=Math.floor(v.ft)%47;z.an=c<26?{n:'lot',i:c%8}:c<42?{n:'szybowanie',i:(c-26)>>1}:{n:'lot',i:c-39}}
+/* zwrot: gra trzyma stary kierunek, bo ostatnia klatka patrzy już w drugą stronę */
+function krTurn(z,v,dt){const T=v.turn;T.t+=dt;const u=Math.min(1,T.t/.6);z.face=T.from;z.x=clamp(z.x+T.from*150*(1-2*u)*dt,50,WORLD_W-50);z.an={n:'zwrot',i:Math.min(7,Math.floor(u*8))};
+  if(u>=1){z.face=-T.from;v.turn=null;v.ft=0}}
+zFrame=(function(_f){return function(z){if(z.type==='kruk'&&!z.dead&&z.hitT>0&&z.rv&&KR_AIR.includes(z.rv.s))return['traf_lot',Math.min(7,Math.floor((1-z.hitT/.55)*8))];return _f(z)}})(zFrame);
+/* zabity w locie spada na ziemię */
+killZombie=(function(_k){return function(z,dir){const v=z.type==='kruk'&&!z.dead&&z.rv,air=v&&(KR_AIR.includes(v.s)||(v.s==='take'&&v.t>.4)),jy=z.jy||0;_k(z,dir);
+  if(air&&z.dead){z.da={n:'smierc_lot',t:0};z.fallJ=Math.max(0,-jy-KR_GND);z.jy=-z.fallJ}}})(killZombie);
+updZombie=(function(_u){return function(z,dt){_u(z,dt);if(z.dead&&z.fallJ&&z.da){const u=Math.min(1,z.da.t/.55);z.jy=-z.fallJ*(1-u*u);if(u>=1){z.jy=0;z.fallJ=0}}}})(updZombie);
 ANI.kruk={high:z=>z.rv&&z.rv.s!=='perch'&&z.jy<-34,
   custom(z,dt){
     const p=player,v=z.rv||(z.rv={s:'perch',t:0,dives:0,alt:0,side:1}),dist=Math.abs(p.x-z.x),dir=Math.sign(p.x-z.x)||z.face;
@@ -4145,21 +4159,36 @@ ANI.kruk={high:z=>z.rv&&z.rv.s!=='perch'&&z.jy<-34,
         let n=0;for(const o of zombies){if(o===z||o.dead||o.state==='killed'||o.state==='chase'||o.state==='attack'||ANI[o.type]||o.f!==z.f)continue;if(Math.abs(o.x-z.x)>1000)continue;o.state='investigate';o.tx=p.x+(R()*60-30);o.tf=p.f;o.look=3+R()*2;o.sus=Math.max(o.sus,.5);n++}
         aTip('kruk','Kruk zakrakał. Zombie ruszają w twoją stronę. Uważaj na nurkowanie.',3200)}
       if(v.t>=1.0){v.s='take';v.t=0}return true}
-    if(v.s==='take'){z.moving=false;z.an={n:'takeoff',i:Math.min(7,Math.floor(v.t/.9*8))};z.x=clamp(z.x+z.face*dt*45,50,WORLD_W-50);z.jy=0;
-      if(!v.w){v.w=1;asnd(z,'skrzydla',.8)}if(v.t>=.9){v.s='fly';v.t=0;v.alt=44;v.dt=1.8+R()*1.2;v.side=R()<.5?1:-1}return true}
+    if(v.s==='take'){z.moving=false;z.an=v.t<.11?{n:'idle',i:0}:{n:'start',i:Math.min(7,Math.floor(v.t/.9*8))};z.x=clamp(z.x+z.face*dt*45,50,WORLD_W-50);z.jy=0;
+      if(!v.w){v.w=1;asnd(z,'skrzydla',.8)}if(v.t>=.9){v.s=v.dives>=3?'away':'fly';v.t=0;v.w=0;v.ft=0;v.alt=13;v.dt=1.8+R()*1.2;v.side=R()<.5?1:-1}return true}
     z.moving=true;
-    if(v.s==='fly'){const tx=p.x+v.side*250;let dx=tx-z.x;if(Math.abs(dx)<26){v.side=-v.side;dx=p.x+v.side*250-z.x}const vx=Math.sign(dx)*Math.min(200,110+Math.abs(dx)*.9);z.x=clamp(z.x+vx*dt,50,WORLD_W-50);z.face=Math.sign(vx)||z.face;
-      const ta=112+Math.sin(time*2.3+z.ph)*14;v.alt=lerp(v.alt,ta,Math.min(1,dt*2));z.jy=-v.alt;aLoop(z,'fly',12);v.wc=(v.wc||0)-dt;if(v.wc<=0){v.wc=1.4;asnd(z,'skrzydla',.45)}
-      if(v.t>v.dt&&aSame(z,p)&&dist<330){v.s='dive';v.t=0;v.x0=z.x;v.tx=p.x+(p.moving?p.face*34:0);v.a0=v.alt;z.face=Math.sign(v.tx-z.x)||z.face;asnd(z,'nurkowanie',.8)}
+    if(v.s==='fly'){const tx=p.x+v.side*250;let dx=tx-z.x;if(Math.abs(dx)<26){v.side=-v.side;dx=p.x+v.side*250-z.x}
+      if(!v.turn&&Math.sign(dx)===-z.face)v.turn={t:0,from:z.face};
+      if(v.turn)krTurn(z,v,dt);else{const vx=Math.sign(dx)*Math.min(200,110+Math.abs(dx)*.9);z.x=clamp(z.x+vx*dt,50,WORLD_W-50);krFlap(z,v,dt)}
+      const ta=150+Math.sin(time*2.3+z.ph)*14;v.alt=lerp(v.alt,ta,Math.min(1,dt*2));z.jy=-v.alt;v.wc=(v.wc||0)-dt;if(v.wc<=0){v.wc=1.4;asnd(z,'skrzydla',.45)}
+      if(!v.turn&&v.t>v.dt-.4&&aSame(z,p)&&dist<330){v.s='aim';v.t=0}
       return true}
-    if(v.s==='dive'){const u=v.t/.85;z.an={n:'dive',i:Math.min(7,Math.floor(u*8))};
-      if(v.t<.55){z.x=clamp(lerp(v.x0,v.tx,smooth(v.t/.55)),50,WORLD_W-50);v.alt=lerp(v.a0,62,smooth(v.t/.55))}
-      else{z.x=clamp(z.x+z.face*dt*150,50,WORLD_W-50);v.alt=lerp(62,118,smooth(clamp((v.t-.55)/.3,0,1)))}
+    /* przed nurkowaniem odwraca się do gracza i na chwilę zawisa */
+    if(v.s==='aim'){if(!v.turn&&v.t<.05&&dir!==z.face)v.turn={t:0,from:z.face};
+      if(v.turn){krTurn(z,v,dt);v.t=.05;return true}
+      z.an={n:'zawis',i:Math.floor(v.t*20)%8};
+      if(v.t>=.4){v.s='dive';v.t=0;v.f=0;v.x0=z.x;v.tx=p.x+(p.moving?p.face*34:0);v.a0=v.alt;z.face=Math.sign(v.tx-z.x)||z.face;asnd(z,'nurkowanie',.8)}
+      return true}
+    if(v.s==='dive'){const u=v.t/.85;z.an={n:'nurk',i:Math.min(7,Math.floor(u*8))};
+      if(v.t<.55){z.x=clamp(lerp(v.x0,v.tx,smooth(v.t/.55)),50,WORLD_W-50);v.alt=lerp(v.a0,95,smooth(v.t/.55))}
+      else{z.x=clamp(z.x+z.face*dt*150,50,WORLD_W-50);v.alt=lerp(95,150,smooth(clamp((v.t-.55)/.3,0,1)))}
       z.jy=-v.alt;
       if(!v.f&&v.t>.5){v.f=1;if(aSame(z,p)&&Math.abs(p.x-z.x)<46&&lightHurt(z,3)){DARKT=1.3;featherBurst(p.x+z.face*-8,p.y-130,8);asnd(z,'dziob',.8);aTip('kruk2','Kruk dziobnął cię w oczy. Przez chwilę nic nie widzisz.',2800)}}
-      if(v.t>=.85){v.dives++;v.f=0;v.t=0;if(v.dives>=3){v.s='away';z.face=z.x<WORLD_W/2?-1:1}else{v.s='fly';v.dt=2.4+R()*2;v.side=-v.side}}
+      if(v.t>=.85){v.dives++;v.f=0;v.t=0;v.ft=0;if(v.dives>=3){v.s=R()<.5&&aSame(z,p)?'desc':'away'}else{v.s='fly';v.dt=2.4+R()*2;v.side=-v.side}}
       return true}
-    if(v.s==='away'){z.x=clamp(z.x+z.face*dt*260,30,WORLD_W-30);v.alt=lerp(v.alt,150,Math.min(1,dt*1.5));z.jy=-v.alt;aLoop(z,'fly',12);
+    /* zmęczony czasem siada niedaleko: jedyna chwila, żeby go dopaść */
+    if(v.s==='desc'){if(v.turn){krTurn(z,v,dt);return true}
+      z.x=clamp(z.x+z.face*dt*(v.t<.9?210:120),50,WORLD_W-50);v.alt=Math.max(KR_GND,v.alt-dt*75);z.jy=-v.alt;krFlap(z,v,dt);
+      if(v.alt<=KR_GND){v.s='land';v.t=0;z.jy=0;asnd(z,'laduje',.7)}return true}
+    if(v.s==='land'){z.moving=false;z.jy=0;if(v.t<.7)z.an={n:'ladowanie',i:Math.floor(v.t/.8*8)};else aLoop(z,'idle',6);if(v.t<.4)z.x=clamp(z.x+z.face*dt*60,50,WORLD_W-50);if(v.t>=3){v.s='take';v.t=0}return true}
+    if(v.s==='away'){const out=z.x<WORLD_W/2?-1:1;if(!v.out){v.out=out;if(z.face!==out)v.turn={t:0,from:z.face}}
+      if(v.turn){krTurn(z,v,dt);return true}
+      z.x=clamp(z.x+z.face*dt*260,30,WORLD_W-30);v.alt=lerp(v.alt,190,Math.min(1,dt*1.5));z.jy=-v.alt;krFlap(z,v,dt);
       if(z.x<=60||z.x>=WORLD_W-60||Math.abs(z.x-(camX+viewW/2))>viewW/2+500){z.state='killed';z.gone=true;setTimeout(()=>{zombies=zombies.filter(q=>q!==z)},0)}return true}
     return true}};
 const _updSpitFx0=updSpitFx;
@@ -4704,9 +4733,6 @@ renderGloss=(function(_r){return function(tab){_r(tab);if(tab!=='zombie')return;
    rest.innerHTML='<b class="gn">'+d.n+'</b><div class="gs">'+d.sub+'</div><p>'+d.text+'</p><div class="kv"><span>Wytrzymałość</span><span>'+(Math.ceil(T.hp*1.6/WP.kij.dmg))+'–'+Math.ceil(T.hp*1.6/(WP.kij.dmg*.8))+' ciosy kijem</span><span>'+d.kv[0]+'</span><span>'+d.kv[1]+'</span><span>'+d.kv2[0]+'</span><span>'+d.kv2[1]+'</span><span>Spotykany</span><span>ok. co trzeci Śmieciarz</span><span>'+d.kv3[0]+'</span><span>'+d.kv3[1]+'</span></div>'}}
  for(const[v,l]of defs){const b=document.createElement('button');b.className='tab';b.dataset.v=v;b.textContent=l;b.style.padding='5px 12px';b.style.fontSize='12px';b.onclick=e=>{e.stopPropagation();show(v)};bar.appendChild(b)}
  body.innerHTML='<div class="smvbody">'+base.body+'</div>';body.insertBefore(bar,body.firstChild);show('z')}})(renderGloss);
-/* kruk: wiersz 'fly' w arkuszu to stojący ptak, więc lot składam z klatek ze skrzydłami (dive/land/takeoff) */
-{const a=ZT.kruk.meta.a,pick=[['dive',3],['land',3],['takeoff',3],['land',3],['dive',4],['land',2],['dive',4],['dive',3]];
- if(!a.fly_orig)a.fly_orig=a.fly;a.fly=pick.map(([n,i])=>a[n][i])}
 /* nowe ikony amunicji */
 for(const id of['amunicja','naboje_762','srut','belty','kulki'])ICON_AT[id]={src:'ammo_'+id,x:0,y:0,w:256,h:256};
 
