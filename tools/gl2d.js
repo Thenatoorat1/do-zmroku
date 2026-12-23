@@ -81,9 +81,82 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec4 s=vec4(0.);float w=0.;int n=int(c
   }
   _mkTex(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
   /* ---- cykl klatki ---- */
-  beginFrame(){const gl=this.gl;this.W=this.canvas.width;this.H=this.canvas.height;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.W,this.H);
-    gl.useProgram(this.prog);gl.bindVertexArray(this.vao);gl.stencilMask(0xff);gl.colorMask(true,true,true,true);gl.disable(gl.STENCIL_TEST);gl.clearColor(0,0,0,1);gl.clearStencil(0);gl.clear(gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+  beginFrame(){const gl=this.gl;this.W=this.canvas.width;this.H=this.canvas.height;
+    if(this.postOn!==false)this._setupRT();else this.rt=null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt);gl.viewport(0,0,this.W,this.H);
+    gl.useProgram(this.prog);gl.bindVertexArray(this.vao);gl.stencilMask(0xff);gl.colorMask(true,true,true,true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,1);gl.clearStencil(0);gl.clear(gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
     this.m=[1,0,0,1,0,0];this.stack=[];this.clipDepth=0;this.clipBoxes=[];this.nv=0;this.bs=null;this.resetState()}
+  /* ---- cel renderowania (MSAA) i postprocess ---- */
+  _setupRT(){const gl=this.gl,W=this.W,H=this.H;
+    if(this.rtW===W&&this.rtH===H&&this.rt)return;
+    try{
+      this._freeRT();
+      const ns=Math.min(4,gl.getParameter(gl.MAX_SAMPLES)||0);
+      const rc=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,ns,gl.RGBA8,W,H);
+      const rd=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,ns,gl.DEPTH24_STENCIL8,W,H);
+      const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,rd);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('msaa fbo');
+      const mk=(w,h)=>{const t=this._mkTex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f:fb,w,h}};
+      this.sceneRT=mk(W,H);this.dstRT=mk(W,H);
+      this.bl=[];for(let i=1;i<=3;i++){const w=Math.max(2,W>>i),h=Math.max(2,H>>i);this.bl.push([mk(w,h),mk(w,h)])}
+      this.rtObj={rc,rd,f};this.rt=f;this.rtW=W;this.rtH=H;
+      if(!this.pprog)this._initPost();
+    }catch(err){console.warn('Postprocess wyłączony:',err);this._freeRT();this.postOn=false;this.rt=null}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt)}
+  _freeRT(){const gl=this.gl;if(this.rtObj){gl.deleteRenderbuffer(this.rtObj.rc);gl.deleteRenderbuffer(this.rtObj.rd);gl.deleteFramebuffer(this.rtObj.f)}
+    for(const o of[this.sceneRT,this.dstRT].concat(this.bl?this.bl.flat():[])){if(o){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)}}
+    this.rtObj=null;this.sceneRT=this.dstRT=null;this.bl=null;this.rt=null;this.rtW=0}
+  _initPost(){const gl=this.gl;
+    const vs=`#version 300 es
+in vec2 a_pos;uniform vec2 u_res;void main(){gl_Position=vec4(a_pos.x/u_res.x*2.-1.,1.-a_pos.y/u_res.y*2.,0.,1.);}`;
+    const mkp=(fs,names)=>{const p=gl.createProgram();gl.attachShader(p,this._sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,this._sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'a_pos');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};for(const n of names.concat(['u_res']))u[n]=gl.getUniformLocation(p,n);return{p,u}};
+    this.pbright=mkp(`#version 300 es
+precision highp float;uniform sampler2D u_tex;uniform vec2 u_res;uniform vec2 u_src;uniform float u_thr;uniform float u_knee;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/u_res;vec2 d=.5/u_src;vec3 c=(texture(u_tex,uv+d*vec2(-1,-1)).rgb+texture(u_tex,uv+d*vec2(1,-1)).rgb+texture(u_tex,uv+d*vec2(-1,1)).rgb+texture(u_tex,uv+d*vec2(1,1)).rgb)*.25;
+ float l=max(c.r,max(c.g,c.b));float w=clamp((l-u_thr)/u_knee,0.,1.);w=w*w*(3.-2.*w);o=vec4(c*w,1.);}`,['u_tex','u_src','u_thr','u_knee']);
+    this.ppost=mkp(`#version 300 es
+precision highp float;uniform sampler2D u_scene;uniform sampler2D u_b1;uniform sampler2D u_b2;uniform sampler2D u_b3;uniform vec2 u_res;
+uniform float u_bloom;uniform vec3 u_gain;uniform vec3 u_lift;uniform float u_sat;uniform float u_con;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/u_res;vec3 c=texture(u_scene,uv).rgb;
+ vec3 b=texture(u_b1,uv).rgb*.5+texture(u_b2,uv).rgb*.35+texture(u_b3,uv).rgb*.35;
+ c=c+b*u_bloom-c*b*u_bloom*.35;
+ float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,u_sat);
+ c=c*u_gain+u_lift*(1.-c);
+ c=(c-.5)*u_con+.5;
+ o=vec4(clamp(c,0.,1.),1.);}`,['u_scene','u_b1','u_b2','u_b3','u_bloom','u_gain','u_lift','u_sat','u_con']);
+    this.fx={bloom:.45,thr:.62,knee:.35,gain:[1,1,1],lift:[0,0,0],sat:1,con:1}}
+  _fsq(w,h){const gl=this.gl,B=this.vb,q=[0,0,w,0,w,h,0,0,w,h,0,h];
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+    this.nv=0;for(let i=0;i<6;i++){const o=this.nv*12;B[o]=q[i*2];B[o+1]=q[i*2+1];for(let j=2;j<12;j++)B[o+j]=0;this.nv++}
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,B,0,72);gl.drawArrays(gl.TRIANGLES,0,6);this.nv=0}
+  endFrame(fx){
+    this._fl();const gl=this.gl;
+    if(!this.rt){return}
+    const f=Object.assign({},this.fx,fx||{});
+    gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);
+    // rozwiąż MSAA -> tekstura sceny
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.rt);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.sceneRT.f);gl.blitFramebuffer(0,0,this.W,this.H,0,0,this.W,this.H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    gl.bindVertexArray(this.vao);
+    const W=this.W,H=this.H;
+    if(f.bloom>0){
+      // jasne piksele -> poziom 1 (1/2)
+      const L=this.bl,B0=this.pbright;gl.useProgram(B0.p);gl.uniform1i(B0.u.u_tex,0);gl.uniform1f(B0.u.u_thr,f.thr);gl.uniform1f(B0.u.u_knee,f.knee);gl.uniform2f(B0.u.u_src,W,H);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.sceneRT.t);gl.bindFramebuffer(gl.FRAMEBUFFER,L[0][0].f);gl.viewport(0,0,L[0][0].w,L[0][0].h);gl.uniform2f(B0.u.u_res,L[0][0].w,L[0][0].h);this._fsq(L[0][0].w,L[0][0].h);
+      gl.useProgram(this.bprog);gl.uniform1i(this.BU.u_tex,0);
+      const blur=(src,dst,dx,dy,sig)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform2f(this.BU.u_res,dst.w,dst.h);gl.uniform2f(this.BU.u_dir,dx,dy);gl.uniform1f(this.BU.u_sig,sig);this._fsq(dst.w,dst.h)};
+      blur(L[0][0],L[0][1],1,0,3);blur(L[0][1],L[0][0],0,1,3);
+      blur(L[0][0],L[1][0],0,0,.01);blur(L[1][0],L[1][1],1,0,3);blur(L[1][1],L[1][0],0,1,3);
+      blur(L[1][0],L[2][0],0,0,.01);blur(L[2][0],L[2][1],1,0,3);blur(L[2][1],L[2][0],0,1,3);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
+    const P=this.ppost;gl.useProgram(P.p);gl.uniform2f(P.u.u_res,W,H);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.sceneRT.t);gl.uniform1i(P.u.u_scene,0);
+    for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,this.bl[i][0].t);gl.uniform1i(P.u['u_b'+(i+1)],1+i)}
+    gl.uniform1f(P.u.u_bloom,f.bloom>0?f.bloom:0);gl.uniform3fv(P.u.u_gain,f.gain);gl.uniform3fv(P.u.u_lift,f.lift);gl.uniform1f(P.u.u_sat,f.sat);gl.uniform1f(P.u.u_con,f.con);
+    this._fsq(W,H);
+    gl.activeTexture(gl.TEXTURE0);gl.enable(gl.BLEND);
+    // przywróć cel do następnej klatki
+    gl.useProgram(this.prog)}
   resetState(){this.globalAlpha=1;this.globalCompositeOperation='source-over';this.shadowBlur=0;this.dash=[];this.fillStyle='#000';this.strokeStyle='#000'}
   flush(){this._fl()}
   resize(){this.W=this.canvas.width;this.H=this.canvas.height}
@@ -160,7 +233,9 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec4 s=vec4(0.);float w=0.;int n=int(c
     this.nv=0;this.bs=null}
   _tw(){return this._inShadow?this.shW:this.W}
   _th(){return this._inShadow?this.shH:this.H}
-  _copyDst(){const gl=this.gl;if(!this.dstTex||this.dstW!==this.W||this.dstH!==this.H){if(this.dstTex)gl.deleteTexture(this.dstTex);this.dstTex=this._mkTex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,this.W,this.H,0,gl.RGB,gl.UNSIGNED_BYTE,null);this.dstW=this.W;this.dstH=this.H}
+  _copyDst(){const gl=this.gl;
+    if(this.rt&&this.dstRT){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.rt);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.dstRT.f);gl.blitFramebuffer(0,0,this.W,this.H,0,0,this.W,this.H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt);this.dstTex=this.dstRT.t;this.dstW=this.W;this.dstH=this.H;return}
+    if(!this.dstTex||this.dstW!==this.W||this.dstH!==this.H){if(this.dstTex)gl.deleteTexture(this.dstTex);this.dstTex=this._mkTex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,this.W,this.H,0,gl.RGB,gl.UNSIGNED_BYTE,null);this.dstW=this.W;this.dstH=this.H}
     gl.bindTexture(gl.TEXTURE_2D,this.dstTex);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,this.W,this.H)}
   _v(x,y,u,v,r,g,b,a,c0,c1,c2,c3){if(this.nv>=this.MAXV){const bs=this.bs;this._fl();this.bs=bs}
     const o=this.nv*12,B=this.vb;B[o]=x;B[o+1]=y;B[o+2]=u;B[o+3]=v;B[o+4]=r;B[o+5]=g;B[o+6]=b;B[o+7]=a;B[o+8]=c0;B[o+9]=c1;B[o+10]=c2;B[o+11]=c3;this.nv++}
@@ -208,7 +283,7 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec4 s=vec4(0.);float w=0.;int n=int(c
     gl.enable(gl.SCISSOR_TEST);gl.scissor(0,this.shT2-h,w,h);
     pass(0,1,1,0);pass(1,0,0,1);gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);
     // 3) złożenie tintowane: tekstura A (premult alpha) -> kolor cienia
-    this._inShadow=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.W,this.H);gl.useProgram(this.prog);
+    this._inShadow=false;gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt);gl.viewport(0,0,this.W,this.H);gl.useProgram(this.prog);
     const a=sc[3]*ga;
     const paint={mode:5,tex:this.shTex[0],col:[sc[0]*a,sc[1]*a,sc[2]*a,a]};
     this._shadowComposite(paint,x0+ox,y0+oy,w,h);
@@ -227,7 +302,7 @@ void main(){vec2 uv=gl_FragCoord.xy/u_res;vec4 s=vec4(0.);float w=0.;int n=int(c
     if(this.shTex)for(let i=0;i<2;i++){gl.deleteTexture(this.shTex[i]);gl.deleteFramebuffer(this.shF[i]);gl.deleteRenderbuffer(this.shRB[i])}this.shRB=[];
     this.shTex=[];this.shF=[];
     for(let i=0;i<2;i++){const t=this._mkTex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,T,T2,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH24_STENCIL8,T,T2);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,rb);this.shTex.push(t);this.shF.push(f);(this.shRB||(this.shRB=[])).push(rb)}
-    this.shT=T;this.shT2=T2;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+    this.shT=T;this.shT2=T2;gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt)}
   /* ---- prymitywy ---- */
   fillRect(x,y,w,h){
     if(!w||!h)return;
