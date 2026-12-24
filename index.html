@@ -3272,48 +3272,68 @@ function drawDoorFront(b,x){const fw=DOORDEF[b.door][1]*AS*DSC,fh=633*AS*DSC;dIm
 /* ================= MUFFINEK: rzut muffinką (ogłusza), furia z kotletem, przekąska w trakcie łażenia ================= */
 const MUFM={"throw": [[0, 0, 88, 203, 61.8, 202.6], [90, 0, 135, 201, 96.1, 201.0], [227, 0, 171, 195, 122.6, 195.3], [400, 0, 137, 199, 88.3, 199.0], [539, 0, 144, 198, 95.1, 197.9], [685, 0, 177, 192, 104.9, 191.7], [864, 0, 96, 202, 71.7, 202.1], [962, 0, 96, 202, 65.5, 202.1]], "rage_scream": [[1060, 0, 112, 195, 76.4, 194.8], [1174, 0, 119, 197, 79.5, 197.4], [1295, 0, 112, 205, 79.5, 204.7], [1409, 0, 180, 207, 124.2, 206.8], [1591, 0, 167, 214, 111.7, 214.0], [1760, 0, 174, 215, 120.5, 214.5], [1936, 0, 112, 197, 83.6, 196.9], [0, 217, 122, 198, 83.6, 197.9]], "cutlet_draw": [[124, 217, 112, 203, 72.7, 203.1], [238, 217, 88, 199, 71.2, 199.5], [328, 217, 121, 203, 85.2, 202.6], [451, 217, 112, 203, 75.3, 203.1], [565, 217, 111, 203, 70.6, 203.1], [678, 217, 117, 205, 73.8, 205.2], [797, 217, 134, 216, 94.5, 215.6], [933, 217, 142, 214, 99.2, 214.0]], "cutlet_attack": [[1077, 217, 100, 226, 85.2, 226.0], [1179, 217, 132, 193, 76.9, 192.7], [1313, 217, 163, 192, 87.3, 192.2], [1478, 217, 133, 195, 79.5, 195.3], [1613, 217, 109, 204, 88.8, 204.2], [1724, 217, 193, 197, 94.5, 196.9], [0, 445, 146, 221, 95.6, 220.8], [148, 445, 113, 227, 84.7, 227.0]], "snack": [[0, 0, 122, 199, 80.5, 199.5], [124, 0, 117, 199, 83.6, 199.5], [243, 0, 116, 204, 75.3, 204.2], [361, 0, 112, 199, 83.6, 199.5], [475, 0, 135, 201, 87.8, 201.0], [612, 0, 119, 197, 81.6, 197.4], [733, 0, 96, 201, 72.2, 201.0], [831, 0, 126, 203, 81.0, 202.6], [959, 0, 126, 204, 81.0, 203.6], [1087, 0, 117, 206, 76.4, 205.7], [1206, 0, 133, 203, 88.3, 202.6], [1341, 0, 133, 203, 85.2, 203.1], [1476, 0, 101, 204, 76.9, 204.2], [1579, 0, 106, 208, 82.1, 207.8], [1687, 0, 114, 205, 83.1, 204.7], [1803, 0, 121, 204, 78.4, 203.6]]};
 ZT.muffinek.xa={};for(const[n,m]of Object.entries(MUFM))ZT.muffinek.xa[n]={img:loadImg(n==='snack'?'a/npc/muffinek_snack.webp':'a/npc/muffinek_furia.webp'),m};
+/* nowe arkusze Muffinka (komórka 288): ruch i ataki, czasy klatek w ms z paczek graficznych */
+{const cel=(img,r,n)=>({img,k:.889,m:Array.from({length:n},(_,i)=>[i%8*288,(r+(i>>3))*288,288,288,175.5,277.5])}),A=loadImg('a/npc/muffinek_ruch.webp'),B=loadImg('a/npc/muffinek_ataki.webp'),X=ZT.muffinek.xa;
+  ['walk','walk_s','idle','idle_s','hit','death_fall'].forEach((n,r)=>X[n]=cel(A,r,8));
+  X.throw=cel(B,0,8);X.throw_s=cel(B,1,8);X.combo=cel(B,2,12);X.seria=cel(B,4,16)}
+const MU_D={throw:[160,140,110,150,70,80,120,280],throw_s:[160,140,110,150,70,80,120,280],combo:[120,70,60,60,70,100,80,120,60,100,80,300],
+  seria:[80,80,50,80,60,70,50,80,60,70,110,70,50,100,90,240],draw:[140,200,160,300],put:[120,120,120],hit:[40,60,100,110,100,100,100,110],death:[120,100,80,80,70,90,100,600],
+  boom:[100,60,60,60,60,80,80,80],pan:[50,50,40,40,60,70,80,90]};
+const MU_E={};for(const[n,d]of Object.entries(MU_D)){let a=0;MU_E[n]=d.map(v=>(a+=v)/1000)}
+const muEnd=n=>MU_E[n][MU_E[n].length-1],muAt=(n,i)=>i?MU_E[n][i-1]:0,muFr=(n,t)=>{const i=MU_E[n].findIndex(e=>t<e);return i<0?MU_E[n].length-1:i};
+const MU_C=160/300,muPt=(z,x,y)=>[z.x+(z.face||1)*(x-234)*MU_C,z.y+(y-370)*MU_C]; /* punkt z komórki 384 -> gra */
 ZT.kulejaca.xa={jump:{img:ZT.kulejaca.jimg,m:ZT.kulejaca.jm}};
-const MFX={lot:loadImg('a/npc/muffinka_lot.webp'),boom:loadImg('a/npc/muffinka_rozbicie.webp'),ring:loadImg('a/npc/oszolomienie.webp')};
-ZT.muffinek.sub='Powolny, rzuca muffinką, a wkurzony bije schabowym';
-ZT.muffinek.text+=' Kiedy zobaczy cię z daleka, rzuca w ciebie muffinką: trafiony na chwilę nie możesz się ruszyć. Po kilku ciosach wpada w furię: krzyczy, wyciąga schabowego i okłada cię nim, a ty przez chwilę nic nie zrobisz. Między jednym a drugim kęsem zatrzymuje się na przekąskę.';
+const MFX={fx:loadImg('a/npc/muffinek_efekty.webp'),ring:loadImg('a/npc/oszolomienie.webp')};
+ZT.muffinek.sub='Powolny, rzuca muffinką i schabowym, a z bliska okłada kotletem';
+ZT.muffinek.text+=' Kiedy zobaczy cię z daleka, rzuca w ciebie muffinką: trafiony na chwilę nie możesz się ruszyć. Po kilku ciosach wpada w furię: krzyczy, wyciąga schabowego i okłada cię nim, a ty przez chwilę nic nie zrobisz. Czasem zamiast muffinki leci schabowy: nie ogłusza, ale boli. Z bliska potrafi rzucić muffinką w twarz i od razu poprawić kotletem. Dopóki trzyma kotlet w ręce, niczym nie rzuca, za to bije serią trzech ciosów. Traf go, a przerwiesz serię. Między jednym a drugim kęsem zatrzymuje się na przekąskę.';
 const MU_K=()=>ZT.muffinek.H/200*200/385; /* piksele arkusza 768 -> gra */
 const muOk=n=>okI(ZT.muffinek.xa[n].img);
 let MUP=[],MUB=[];
 /* --- rzut --- */
-const TH_FPS=8,TH_REL=4;
-function throwCheck(z,p,dt){z.thrCD=(z.thrCD==null?.8+R()*1.5:z.thrCD)-dt;if(z.thrCD>0||!muOk('throw'))return false;
-  const d=p.x-z.x,ad=Math.abs(d);if(z.f!==p.f||p.stair||p.climb||p.hidden||p.dead||ad<220||ad>640||(z.lastSeen||0)>.6)return false;
+const MU_T={throw:{rel:5,x:340,y:146},throw_s:{rel:5,x:354,y:140,cut:1},combo:{rel:2,x:353,y:146,hits:[[9,356,137]]},seria:{hits:[[3,345,179],[7,345,127],[13,345,176]]},put:{}};
+const muStart=(z,k)=>{z.moving=false;z.thr={k,t:0,rel:false,hi:0}};
+/* stan bez kotleta: rzuty z daleka i kombo z bliska; z kotletem w ręce (z.cut): tylko seria, po chwili chowa go do kieszeni */
+function throwCheck(z,p,dt){z.thrCD=(z.thrCD==null?.8+R()*1.5:z.thrCD)-dt;z.cmbCD=(z.cmbCD==null?R()*3:z.cmbCD)-dt;z.serCD=(z.serCD||0)-dt;if(!muOk('throw')||!muOk('walk'))return false;
+  const d=p.x-z.x,ad=Math.abs(d),near=z.f===p.f&&!p.stair&&!p.climb&&!p.hidden&&!p.dead;
+  if(z.cut){z.cutT=(z.cutT||0)+dt;
+    if(near&&ad<56){z.moving=false;z.face=Math.sign(d)||z.face;if(z.serCD<=0){z.cutT=0;muStart(z,'seria')}return true}
+    if(z.cutT>7&&(!near||ad>240)){muStart(z,'put');return true}return false}
+  const cmb=z.cmbCD<=0&&ad>50&&ad<84,far=z.thrCD<=0&&ad>=220&&ad<=640;
+  if(!near||!(cmb||far)||(z.lastSeen||0)>.6)return false;
   for(const bl of blockersOn(z.f))if(!(bl.door&&bl.open)&&(bl.x-z.x)*(bl.x-p.x)<0)return false;
-  z.face=Math.sign(d)||z.face;z.moving=false;z.thr={t:0,rel:false};z.thrCD=5+R()*3;return true}
-function updThrow(z,dt){const T=z.thr,p=player;T.t+=dt;z.moving=false;if(!T.rel)z.face=Math.sign(p.x-z.x)||z.face;
-  if(!T.rel&&T.t>=TH_REL/TH_FPS){T.rel=true;const k=MU_K(),x0=z.x+z.face*(477-384)*k,y0=z.y+(413-748)*k;
+  z.face=Math.sign(d)||z.face;muStart(z,cmb?'combo':R()<.35?'throw_s':'throw');if(cmb)z.cmbCD=10+R()*4;z.thrCD=5+R()*3;return true}
+function updThrow(z,dt){const T=z.thr,C=MU_T[T.k],p=player;T.t+=dt;z.moving=false;if(C.rel&&!T.rel)z.face=Math.sign(p.x-z.x)||z.face;
+  if(C.rel&&!T.rel&&T.t>=muAt(T.k,C.rel)){T.rel=true;const[x0,y0]=muPt(z,C.x,C.y);
     const tx=p.x,ty=p.y-112,dist=Math.abs(tx-x0),dur=clamp(dist/430,.45,1.15),g=820;
-    MUP.push({x:x0,y:y0,vx:(tx-x0)/dur,vy:(ty-y0-.5*g*dur*dur)/dur,g,f:z.f,t:0,face:z.face});snd('muffinek_rzut',z.x,.8)||sfx('swing',z.x)}
-  if(T.t>=8/TH_FPS){z.thr=null;z.state='chase'}}
+    MUP.push({x:x0,y:y0,vx:(tx-x0)/dur,vy:(ty-y0-.5*g*dur*dur)/dur,g,f:z.f,t:0,face:z.face,cut:C.cut,stun:C.hits?.9:1.6});snd('muffinek_rzut',z.x,.8)||sfx('swing',z.x)}
+  if(C.hits&&T.hi<C.hits.length&&T.t>=muAt(T.k,C.hits[T.hi][0])){const h=C.hits[T.hi++];cutletHit(z,h,T.k==='combo'?[10,12]:[6,8],0)}
+  if(T.t>=muEnd(T.k)){z.thr=null;if(T.k==='put'){z.cut=false;z.thrCD=Math.max(z.thrCD||0,1)}else{z.state='chase';if(C.hits){z.cut=true;z.cutT=0;z.serCD=T.k==='combo'?1:.5}}}}
+/* cios schabowym: h = [klatka, x, y] punktu styku w komórce, dm = obrażenia [dzień, noc], st = ogłuszenie w s (furia) */
+function cutletHit(z,h,dm,st){const p=player;if(p.dead||p.hidden||p.stair||p.climb||z.f!==p.f||Math.abs(p.x-z.x)>78||(p.x-z.x)*z.face<-12)return;
+  const[x,y]=muPt(z,h[1],h[2]);MUB.push({x,y,t:0,k:'pan'});p.hp-=dm[phase()>.6?1:0];p.hurt=st?.3:.15;shake=st?10:6;flashT=st?.35:.22;sfx('hurt');snd('schabowy_uderzenie',p.x,.9)||sfx('hit',p.x);for(let i=0;i<6;i++)blood(p.x,p.y-100,p.f,z.face);
+  p.search=null;p.peek=null;if(st){p.atk=0;p.stun=Math.max(p.stun||0,st);p.stunT=0}moveEnt(p,z.face*6)}
 /* --- furia --- */
-const RG={scream:[8,7],draw:[8,8],beat:[16,9]};
+const RG={scream:[8,7]};
 function muffHit(z){if(z.type!=='muffinek'||z.hp<=0)return;z.snack=null;z.thr=null;z.mh=(z.mh||0)+1;
-  if(!z.raged&&!z.rage&&z.mh>=3&&muOk('rage_scream')){z.rage={ph:'scream',t:0};z.raged=true;z.stagger=0;z.hitT=0;snd('muffinek_furia',z.x,1)||sfx('groan',z.x);shake=8;
+  if(!z.raged&&!z.rage&&z.mh>=3&&muOk('rage_scream')&&muOk('seria')){z.rage={ph:'scream',t:0};z.raged=true;z.stagger=0;z.hitT=0;snd('muffinek_furia',z.x,1)||sfx('groan',z.x);shake=8;
     if(!G.muffRage){G.muffRage=true;toast('Muffinek się wkurzył. Uciekaj albo kończ szybko.',2600)}}}
-function rageHitPlayer(z){const p=player;if(p.dead||p.hidden||p.stair||p.climb||z.f!==p.f||Math.abs(p.x-z.x)>78)return;
-  p.hp-=phase()>.6?8:6;p.hurt=.3;shake=10;flashT=.35;sfx('hurt');snd('schabowy_uderzenie',p.x,.9)||sfx('hit',p.x);for(let i=0;i<6;i++)blood(p.x,p.y-100,p.f,z.face);
-  p.search=null;p.peek=null;p.atk=0;p.stun=Math.max(p.stun||0,.75);p.stunT=0;moveEnt(p,z.face*6)}
 function updRage(z,dt){const R_=z.rage,p=player;R_.t+=dt;z.moving=false;z.stagger=0;
-  if(R_.ph==='scream'){z.face=Math.sign(p.x-z.x)||z.face;if(R_.t>=RG.scream[0]/RG.scream[1]){R_.ph='draw';R_.t=0;snd('schabowy_wyciaganie',z.x,.8)}return}
-  if(R_.ph==='draw'){if(R_.t>=RG.draw[0]/RG.draw[1]){R_.ph='go';R_.t=0}return}
+  if(R_.ph==='scream'){z.face=Math.sign(p.x-z.x)||z.face;if(R_.t>=RG.scream[0]/RG.scream[1]){R_.t=0;if(z.cut)R_.ph='go';else{R_.ph='draw';snd('schabowy_wyciaganie',z.x,.8)}}return}
+  if(R_.ph==='draw'){if(R_.t>=muEnd('draw')){R_.ph='go';R_.t=0;z.cut=true;z.cutT=0}return}
   if(R_.ph==='go'){const d=p.x-z.x;if(p.dead||z.f!==p.f||p.stair||p.hidden||Math.abs(d)>520||R_.t>6){z.rage=null;toChase(z);return}
-    z.face=Math.sign(d)||z.face;if(Math.abs(d)<60){R_.ph='beat';R_.t=0;R_.hit=-1;return}
+    z.face=Math.sign(d)||z.face;if(Math.abs(d)<60){R_.ph='beat';R_.t=0;R_.hi=0;return}
     moveEnt(z,z.face*Math.min(Math.abs(d)-50,dt*70));z.moving=true;z.walkP+=dt*5;return}
-  if(R_.ph==='beat'){const fi=Math.floor(R_.t*RG.beat[1]);if(fi!==R_.hit&&(fi===2||fi===6||fi===10||fi===14)){R_.hit=fi;rageHitPlayer(z)}
-    if(R_.t>=RG.beat[0]/RG.beat[1]){z.rage=null;z.state='chase';z.atk=0;p.inv=Math.max(p.inv,1.2)}}}
-function muffFrame(z){
-  if(z.rage){const r=z.rage,by=(n,fps)=>Math.min(n-1,Math.floor(r.t*fps));
-    if(r.ph==='scream')return['rage_scream',by(8,RG.scream[1])];if(r.ph==='draw')return['cutlet_draw',by(8,RG.draw[1])];
-    if(r.ph==='go')return['walk',Math.floor(z.walkP*1.5)%8];return['cutlet_attack',by(16,RG.beat[1])%8]}
-  if(z.thr)return['throw',Math.min(7,Math.floor(z.thr.t*TH_FPS))];return null}
+  if(R_.ph==='beat'){const H=MU_T.seria.hits;if(R_.hi<H.length&&R_.t>=muAt('seria',H[R_.hi][0]))cutletHit(z,H[R_.hi++],[8,11],.75);
+    if(R_.t>=muEnd('seria')){z.rage=null;z.state='chase';z.atk=0;z.cutT=0;z.serCD=1.2;p.inv=Math.max(p.inv,1.2)}}}
+function muffFrame(z){if(z.dead)return null;
+  if(z.rage){const r=z.rage;
+    if(r.ph==='scream')return['rage_scream',Math.min(7,Math.floor(r.t*RG.scream[1]))];if(r.ph==='draw')return['combo',4+muFr('draw',r.t)];
+    if(r.ph==='go')return['walk',Math.floor(z.walkP*1.5)%8];return['seria',muFr('seria',r.t)]}
+  if(z.thr){const T=z.thr;return T.k==='put'?['combo',6-muFr('put',T.t)]:[T.k,muFr(T.k,T.t)]}return null}
 /* --- przekąska --- */
 const SN_FPS=6,SN_DUR=16/SN_FPS;
 function muffSnack(z,dt){if(z.type!=='muffinek')return false;
+  if(z.cut&&(z.state==='idle'||z.state==='wander')){muStart(z,'put');return true}
   if(z.snack){if(z.state!=='idle'&&z.state!=='wander'){z.snack=null;return false}z.snack.t+=dt;const fi=Math.floor(z.snack.t*SN_FPS);
     z.moving=false;if(fi<2||fi>=15){moveEnt(z,z.face*dt*14)}if(z.snack.t>=SN_DUR)z.snack=null;return true}
   if((z.state==='wander'||z.state==='idle')&&!z.eating&&muOk('snack')&&R()<dt*.03){z.snack={t:0};snd('muffinek_przekaska',z.x,.55);return true}return false}
@@ -3321,14 +3341,17 @@ function muffSnack(z,dt){if(z.type!=='muffinek')return false;
 function updMuffFx(dt){const p=player;
   for(const m of MUP){m.t+=dt;m.vy+=m.g*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
     if(p&&!p.dead&&!p.hidden&&!p.stair&&!p.climb&&m.f===p.f&&Math.abs(m.x-p.x)<24&&m.y>p.y-(p.crouch?120:172)&&m.y<p.y-8){m.done=true;
-      MUB.push({x:m.x,y:m.y,t:0});p.stun=1.6;p.stunT=0;p.search=null;p.peek=null;p.atk=0;hold.left=hold.right=hold.run=false;snd('muffinka_trafienie',p.x,.9)||sfx('hit',p.x);snd('oszolomienie',null,.45);shake=6;
+      MUB.push({x:m.x,y:m.y,t:0,k:m.cut?'cut':'muf'});
+      if(m.cut){p.hp-=phase()>.6?12:9;p.hurt=.3;p.stun=Math.max(p.stun||0,.35);p.stunT=0;p.search=null;p.peek=null;p.atk=0;flashT=.3;shake=8;sfx('hurt');snd('schabowy_uderzenie',p.x,.9)||sfx('hit',p.x);for(let i=0;i<5;i++)blood(p.x,p.y-100,p.f,m.face);
+        if(!G.muffCut){G.muffCut=true;toast('Oberwałeś schabowym. Z panierką.',2400)}continue}
+      p.stun=Math.max(p.stun||0,m.stun||1.6);p.stunT=0;p.search=null;p.peek=null;p.atk=0;hold.left=hold.right=hold.run=false;snd('muffinka_trafienie',p.x,.9)||sfx('hit',p.x);snd('oszolomienie',null,.45);shake=6;
       if(!G.muffStun){G.muffStun=true;toast('Oberwałeś muffinką. Kręci ci się w głowie.',2400)}}
-    else if(m.y>F[m.f]-4||m.t>3){m.done=true;MUB.push({x:m.x,y:F[m.f]-14,t:0});snd('muffinka_trafienie',m.x,.5)}}
-  MUP=MUP.filter(m=>!m.done);for(const b of MUB)b.t+=dt;MUB=MUB.filter(b=>b.t<.5);
+    else if(m.y>F[m.f]-4||m.t>3){m.done=true;MUB.push({x:m.x,y:F[m.f]-14,t:0,k:m.cut?'cut':'muf'});snd('muffinka_trafienie',m.x,.5)}}
+  MUP=MUP.filter(m=>!m.done);for(const b of MUB)b.t+=dt;MUB=MUB.filter(b=>b.t<muEnd(b.k==='pan'?'pan':'boom'));
   if(p&&p.stun>0)p.stunT=(p.stunT||0)+dt}
 function drawMuffFx(){const c=ctx,k=MU_K();
-  for(const m of MUP){if(!okI(MFX.lot))continue;const i=Math.floor(m.t*16)%8,s=64*k;c.drawImage(MFX.lot,i*64,0,64,64,m.x-s/2,m.y-s/2,s,s)}
-  for(const b of MUB){if(!okI(MFX.boom))continue;const i=Math.min(3,Math.floor(b.t*8)),s=128*k;c.drawImage(MFX.boom,i*128,0,128,128,b.x-s/2,b.y-s/2,s,s)}
+  if(okI(MFX.fx)){for(const m of MUP){const i=Math.floor(m.t/.07)%8,s=64*MU_C;c.save();c.translate(m.x,m.y);c.scale(m.face||1,1);c.drawImage(MFX.fx,i*64,m.cut?64:0,64,64,-s/2,-s/2,s,s);c.restore()}
+    for(const b of MUB){const i=muFr(b.k==='pan'?'pan':'boom',b.t),s=128*MU_C;c.drawImage(MFX.fx,i*128,b.k==='pan'?384:b.k==='cut'?256:128,128,128,b.x-s/2,b.y-s/2,s,s)}}
   const p=player;if(p&&p.stun>0&&!p.dead&&okI(MFX.ring)){const i=Math.floor((p.stunT||0)*9)%3,w=160*k,h=64*k,a=Math.min(1,p.stun*3);
     c.save();c.globalAlpha=a;c.drawImage(MFX.ring,i*160,0,160,64,p.x-w/2,p.y-(p.crouch?128:178)-h/2,w,h);c.restore()}}
 
@@ -3677,7 +3700,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.20.1';
+const GAME_VER='0.21.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -4701,6 +4724,14 @@ zFrame=(function(_f){return function(z){const r=_f(z);
   if(r[0]==='run'){if(z.mzT<.56){z.rp=null;return['run_start',Math.max(0,MZ_START.findIndex(t=>z.mzT<t))]}
     /* po zrywie i po trafieniu bieg zaczyna się od pasującej klatki */
     if(z.rp==null)z.rp=6-mzStep(z);return['run',((Math.floor(mzStep(z)+z.rp+1e-6)%8)+8)%8]}
+  return r}})(zFrame);
+/* Muffinek: nowy chód i postój (z muffinką albo z kotletem w ręce), trafienie lekką bronią, śmierć */
+const MU_CYC=125,MU_LH={hit:1,hit_piesc:1,hit_obuch_lekki:1};
+zFrame=(function(_f){return function(z){const r=_f(z);if(z.type!=='muffinek'||!xaOk(z,'walk'))return r;const n=r[0];
+  if(n==='death_fall')return[n,muFr('death',z.da.t),r[2]];if(z.dead)return r;
+  if(n==='walk')return[z.cut?'walk_s':n,Math.floor(z.walkP/.075/MU_CYC*8)%8];
+  if(n==='idle')return[z.cut?'idle_s':n,z.state==='killed'?0:Math.floor((time+z.ph)*5)%8];
+  if(MU_LH[n]&&z.hitT>0)return['hit',muFr('hit',Math.max(0,(z.hitA?z.hitD||.72:.55)-z.hitT))];
   return r}})(zFrame);
 /* zabity w biegu pada na brzuch i sunie z rozpędu */
 const MZ_SLIDE=[0,60,118,172,216,248,266,272];
