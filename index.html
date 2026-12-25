@@ -1473,7 +1473,7 @@ const SMA=[[.1,1],[.24,2],[.38,5],[.5,6],[.85,7],[9,1]];
 /* odległość tułowia od osi arkusza w px gry; w pościgu i walce zostaje dawne ustawienie */
 const ZOFF={lazega:20,kulejaca:20,muffinek:21},ZCALM={idle:1,wander:1,investigate:1};
 function drawZSprite(z){
-  const T=ZT[z.type],[n,i,flip]=zFrame(z);const X=T.xa&&T.xa[n]&&okI(T.xa[n].img)?T.xa[n]:null;const[sx,sy,w,h,ax,ay]=X?X.m[i]:T.meta.a[n][i];const k=T.H/T.meta.H*(X&&X.k||1);
+  const T=ZT[z.type],[n,i,flip]=zFrame(z);const X=T.xa&&T.xa[n]&&okI(T.xa[n].img)?T.xa[n]:null;const L=X?X.m:T.meta.a[n]||T.meta.a.idle,[sx,sy,w,h,ax,ay]=L[i]||L[L.length-1];const k=T.H/T.meta.H*(X&&X.k||1);
   const off=ZOFF[z.type],ox=off?turnOff(z,off,!ZCALM[z.state]||z.down||z.lunge||z.rage||z.thr||z.da):0;
   ctx.save();ctx.translate(z.x+ox,z.y+(z.z||0)+2+(z.jy||0));ctx.scale((z.face||1)*(flip?-1:1)*k,k);ctx.drawImage(X?X.img:T.img,sx,sy,w,h,-ax,-ay,w,h);ctx.restore();
 }
@@ -3891,7 +3891,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.25.0';
+const GAME_VER='0.26.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -5947,15 +5947,123 @@ renderGloss=(function(_r){return function(tab){_r(tab);if(tab!=='kryjowka')retur
   $('glList').insertAdjacentHTML('afterbegin','<div class="ge wide"><div class="gi" style="min-height:0"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#d6a23a" stroke-width="1.6"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg></div><div><b class="gn">Nocne ataki</b><div class="gs">Obrona</div><p>Co kilka dni martwi przychodzą nocą pod kryjówkę. Ostrzeżenie pojawia się dzień wcześniej. Noc zaczyna się, gdy położysz się spać, i trzeba wytrwać do świtu. Towarzysz pilnuje wejścia razem z tobą. Jeśli martwi będą w środku o świcie, zniszczą część zapasów.</p></div></div>')}})(renderGloss);
 (function(){const st=document.createElement('style');st.textContent='.atkw{color:#f0a090;font-weight:700}';document.head.appendChild(st)})();
 
+/* ================= SZUKANIE RODZINY: TROPY, ZNAK LISA, ZAKOŃCZENIE ================= */
+/* każda osoba ma 4 pamiątki; dowolne 2 wystarczą, żeby Basia wiedziała, gdzie szukać */
+const FAM_NEED=2;
+const FAM=[
+  {id:'ola',n:'Ola',kto:'najlepsza przyjaciółka',poi:'dworzec',
+   gain:'Co noc opatruje ekipę: +12 zdrowia i koniec krwawienia.',
+   t:{cassette_recorder:'Na taśmie głos Oli, zmęczony i cichy: „Drugi dzień dyżuru. Mają nas zabrać ze szpitala, jak tylko podstawią skład”.',
+      insulin:'Na pudełku jest pismo Oli: „peron 2, wydać dzieciom najpierw”. Ona zawsze kończyła literę „y” zawijasem.',
+      locket:'Połówka medalionu z Krynicy. Drugą nosi Basia. Z tyłu ktoś wydrapał paznokciem strzałkę i małe tory.',
+      dog_tags:'Żołnierz pilnował konwoju z SOR-u. Na odwrocie blaszki wyryto: „Dworzec. Pielęgniarki żyją”.'},
+   where:'Wszystko wskazuje na Dworzec PKP. Ola jechała tam z konwojem ze szpitala.',
+   end:'Za drzwiami cisza, a potem trzy krótkie stuknięcia, tak jak w akademiku. Ola ma cudzą kurtkę i nożyczki w dłoni. „Trzymałam dyżur”, mówi. „Ktoś musiał”.'},
+  {id:'kuba',n:'Kuba',kto:'młodszy brat',poi:'przekaznik',
+   gain:'Co rano przynosi 2 przydatne materiały.',
+   t:{walkie_talkie:'Na kanale 7 trzaski, a między nimi chłopięcy głos: „Tu Lis, tu Lis. Widzę całe miasto z góry”. Tak nazywał się tylko Kuba.',
+      camera:'Na ostatnim zdjęciu widać czerwony maszt nad lasem. W rogu jest kawałek rękawa w niebieskie paski, bluza Kuby.',
+      teddy_bear:'Miś, którego Kuba oddałby tylko młodszemu dziecku. W szwie jest karteczka: „Idę tam, gdzie jest zasięg”.',
+      car_keys:'Kluczyki od auta mamy, z brelokiem rudego lisa. Na breloku długopisem dopisano: „Chruślice, pod górę”.'},
+   where:'Kuba poszedł tam, gdzie jest zasięg: na przekaźnik w Chruślicach.',
+   end:'Na drzwiach jest rudy lis, narysowany pewniej niż dawniej. „Hasło?”, pyta głos. „Urodzinowa kartka”, odpowiada Basia. Kuba urósł o pół głowy i przez chwilę udaje, że nie płacze.'},
+  {id:'mama',n:'Mama',kto:'Maria Kowalczyk',poi:'szpital',
+   gain:'Co noc gotuje: +12 sytości i +8 nawodnienia dla każdego.',
+   t:{diary:'To notes mamy. Ostatni wpis: „Kuba uciekł szukać zasięgu, a ja szukam Oli w szpitalu. Jeśli to czytasz, Basiu, uważaj na siebie”.',
+      map:'Na mapie jedno miejsce obrysowano trzy razy: szpital. Obok pismem mamy: „wejście od kuchni”.',
+      family_photo:'Zdjęcie znad morza, takie samo jak w kieszeni Basi. Na odwrocie data sprzed tygodnia i nazwa oddziału w szpitalu.',
+      music_box:'Pozytywka z kuchennej półki. Mama nigdy by jej nie zostawiła bez powodu. Na spodzie przyklejono przepustkę do szpitala.'},
+   where:'Mama szukała Oli w szpitalu i musiała tam zostać.',
+   end:'Pachnie zupą. W szpitalnej kuchni, za barykadą z łóżek, mama miesza w garnku i nie odwraca się od razu. „Spóźniłaś się na obiad”, mówi, a potem długo nie puszcza Basi.'}];
+const FAM_OF={};for(const f of FAM)for(const k in f.t)FAM_OF[k]=f;
+const trop=()=>G.trop||(G.trop={}),fam=()=>G.fam||(G.fam={});
+const famClues=f=>Object.keys(f.t).filter(k=>trop()[k]),famReady=f=>famClues(f).length>=FAM_NEED,famLeft=()=>FAM.filter(f=>!fam()[f.id]);
+/* --- karta z opowieścią --- */
+const STQ=[];let stPrev='play';
+mkScreen('opow',`<div class="opbox"><img id="opImg" alt=""><div class="optx"><div class="eyebrow" id="opEye"></div><h2 id="opT"></h2><p id="opX"></p><p id="opY" class="opy"></p><button class="btn" id="opOk">Dalej</button></div></div>`);
+function showStory(){const q=STQ.shift();if(!q)return;hold.left=hold.right=hold.run=false;mode='report';$('hud').hidden=true;$('touch').hidden=true;
+  $('opImg').hidden=!q.img;if(q.img)$('opImg').src=q.img;$('opEye').textContent=q.eye;$('opT').textContent=q.t;$('opX').textContent=q.x;$('opY').textContent=q.y||'';show('opow')}
+$('opOk').onclick=()=>{if(STQ.length)return showStory();mode='play';$('hud').hidden=false;show(null);syncTouch()};
+function learn(id){const f=FAM_OF[id];if(!f||trop()[id])return;trop()[id]=G.day;G.found[id]=1;G.noClue=0;const n=famClues(f).length;let y;
+  if(fam()[f.id])y=f.n+' jest już bezpieczna w kryjówce.'.replace('bezpieczna',f.id==='kuba'?'bezpieczny':'bezpieczna');
+  else if(n===FAM_NEED){G.disc[f.poi]=true;G.sel_loc=f.poi;y=f.where+' Miejsce jest zaznaczone na mapie.'}
+  else if(n<FAM_NEED)y='Trop: '+f.n+', '+f.kto+'. Jeszcze jeden i będzie wiadomo, gdzie szukać.';else y='To potwierdza trop: '+POI[f.poi].name+'.';
+  STQ.push({img:iconURL(id,0),eye:'Pamiątka · trop',t:ID[id].n,x:f.t[id],y});for(const c of G.chars)if(c.alive)gainXP(c,10)}
+function scanClues(g){if(g)for(const it of g.items)if(FAM_OF[it.id])learn(it.id)}
+rollLoot=(function(_r){return function(c){const g=_r(c);G.found=G.found||{};
+  if(!String(c.t).startsWith('lp')&&!g.items.some(i=>FAM_OF[i.id])&&R()<.04+.05*Math.min(4,G.noClue||0)){
+    const l=famLeft().filter(f=>!famReady(f)).flatMap(f=>Object.keys(f.t)).filter(k=>!trop()[k]&&!G.found[k]&&ID[k]);
+    if(l.length){const it=mkItem(pick(l));if(autoPlace(g,it))G.found[it.id]=1}}
+  return g}})(rollLoot);
+finishSearch=(function(_f){return function(c){_f(c);scanClues(c.grid)}})(finishSearch);
+closeCraft=(function(_c){return function(){_c();if(G&&G.inBase)scanClues(G.storage)}})(closeCraft);$('crClose').onclick=()=>closeCraft();
+/* --- znak lisa w budynku, w którym ktoś czeka --- */
+let FOX=null;
+resetLevel=(function(_r){return function(){FOX=null;return _r()}})(resetLevel);
+/* najdalszy budynek od wejścia; miejsce na ścianie z dala od schodów, drzwi i pojemników */
+function farSpot(min){const b=B.filter(b=>b.kit||b.bg).sort((a,b)=>Math.abs(b.x0+b.x1-2*LVX.startX)-Math.abs(a.x0+a.x1-2*LVX.startX)).find(b=>Math.abs((b.x0+b.x1)/2-LVX.startX)>(min||0));if(!b)return null;
+  const f=b.bg?b.fA:0,busy=[...containers.filter(c=>c.f===f).map(c=>c.x),...STAIRS.filter(s=>s.f0===f).map(s=>s.x0),...doors.filter(d=>d.f===f).map(d=>d.x),...uses.filter(u=>u.f===f).map(u=>u.x),...hides.filter(h=>h.f===f).map(h=>h.x)];
+  let best=null,bd=-1;for(let i=0;i<=16;i++){const x=lerp(b.x0+80,b.x1-80,i/16),d=Math.min(400,...busy.map(q=>Math.abs(q-x)));if(d>bd){bd=d;best=x}}return{x:best,f,b}}
+const spotSeen=s=>!s.b||(s.b.revealed&&(!s.b.bg||playerBg()===s.b));
+function placeFox(f){const c=farSpot()||{x:clamp(LVX.startX+(LVX.exitL?1:-1)*WORLD_W*.7,300,WORLD_W-300),f:0,b:null};FOX={...c,who:f};
+  uses.push({x:c.x,f:c.f,r:70,label:'Zapukaj: znak lisa',act:()=>foxKnock()});
+  for(let i=0;i<3;i++)zombies.push(newZombie(clamp(c.x+(R()<.5?-1:1)*(320+R()*260),120,WORLD_W-120),0));
+  toast('Ktoś narysował na murze rudego lisa. '+f.n+' musi być w którymś z budynków.',5200)}
+function foxKnock(){if(!FOX)return;const p=player,f=FOX.who;
+  if(zombies.some(z=>!z.dead&&(z.state==='chase'||z.state==='attack')&&Math.abs(z.x-p.x)<500))return toast('Najpierw zgub albo zabij pościg. Nikt nie otworzy.');
+  fam()[f.id]=G.day;uses=uses.filter(u=>u.label!=='Zapukaj: znak lisa');FOX=null;for(const c of G.chars)if(c.alive)gainXP(c,60);
+  STQ.push({img:null,eye:f.id==='kuba'?'Odnaleziony':'Odnaleziona',t:f.n+', '+f.kto,x:f.end,y:(f.id==='kuba'?'Kuba':f.n)+' rusza do kryjówki inną drogą. '+f.gain});showStory()}
+launchRaid=(function(_l){return function(){const r=_l();G.noClue=(G.noClue||0)+1;const f=famLeft().find(f=>f.poi===G.raid.loc.id&&famReady(f));if(f)placeFox(f);return r}})(launchRaid);
+function foxDraw(x,y){const c=ctx,s=1.45;c.save();c.globalAlpha=.85+.12*Math.sin(time*3);c.strokeStyle='#e8792f';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+  const P=a=>{c.beginPath();a.forEach(([u,v],i)=>i?c.lineTo(x+u*s,y+v*s):c.moveTo(x+u*s,y+v*s));c.stroke()};
+  P([[-22,-26],[-14,-10],[14,-10],[22,-26],[24,2],[0,26],[-24,2],[-22,-26]]);P([[-9,2],[-7,2]]);P([[7,2],[9,2]]);P([[-3,20],[3,20]]);P([[40,0],[72,0],[62,-9]]);P([[72,0],[62,9]]);c.restore()}
+drawMerchant=(function(_d){return function(){_d();if(FOX&&player&&mode!=='menu'){if(spotSeen(FOX))foxDraw(FOX.x-20,F[FOX.f]-165)}}})(drawMerchant);
+/* --- co dają odnalezieni --- */
+morningBase=(function(_m){return function(){const o=_m(),h=fam(),al=G.chars.filter(c=>c.alive);
+  if(h.ola){for(const c of al){c.hp=Math.min(c.hpMax,c.hp+12);c.wound=false}toast('Ola opatrzyła ekipę.')}
+  if(h.mama){for(const c of al){c.hunger=Math.min(100,c.hunger+12);c.thirst=Math.min(100,(c.thirst||0)+8)}toast('Mama ugotowała coś ciepłego.')}
+  if(h.kuba){const g=[0,1].map(()=>pick(['zlom','deski','gwozdzie','tasma','rags','czesci','rope']));for(const id of g)addItems(G.storage,id,id==='gwozdzie'?4:1,true);toast('Kuba przyniósł: '+g.map(i=>ID[i].n.toLowerCase()).join(', ')+'.')}
+  return o}})(morningBase);
+/* --- zakończenie --- */
+mkScreen('final',`<div class="wrap dsw"><div class="eyebrow">Zakończenie</div><h2>Wszyscy w domu</h2><p class="lead" id="fiLead"></p>
+<div class="rep"><div class="box"><h3>Przed zmrokiem</h3><div class="pgb"><p class="ev">W kryjówce pali się jedna lampa i jest za mało krzeseł. Mama kroi chleb, Kuba opowiada o maszcie, a Ola zasypia w pół zdania.</p><p class="ev">Na ścianie przy drzwiach Kuba rysuje kredą lisa. Tym razem bez strzałki. Nie trzeba już nikomu pokazywać drogi.</p></div></div><div class="box"><h3>Wasza historia</h3><div class="pgb" id="fiBody"></div></div></div>
+<div class="repfoot"><button class="btn ghost" id="fiMenu">Menu główne</button><button class="btn" id="fiGo">Graj dalej</button></div></div>`);
+$('fiGo').onclick=()=>{mode='play';$('hud').hidden=false;show(null);syncTouch()};$('fiMenu').onclick=()=>{$('fiGo').onclick();goMenu()};
+statRows=(function(_s){return function(){return statRow('Odnalezieni bliscy',Object.keys(fam()).length+' z 3')+_s()}})(statRows);
+enterBase=(function(_e){return function(){const r=_e();if(!G.won&&!famLeft().length&&!ATK){G.won=G.day;REC.w++;REC.d=Math.max(REC.d,G.day);saveRec();saveGame();
+  $('fiLead').textContent=(G.main.alive?'Basia dotrzymała słowa':'Ekipa dotrzymała słowa danego Basi')+'. Zajęło to '+dayN(G.day)+'. Możecie grać dalej i bić rekord dni.';$('fiBody').innerHTML=statRows();
+  mode='report';$('hud').hidden=true;$('touch').hidden=true;show('final')}return r}})(enterBase);
+/* --- ekran tropów --- */
+mkScreen('tropy',`<div class="wrap"><div class="topbar"><div><div class="eyebrow">Szukanie bliskich</div><h2>Tropy</h2></div><div class="acts"><button class="btn" id="trpBack">Wróć</button></div></div><p class="lead">Pamiątki leżą w szafkach i na półkach w całym mieście. Dwie wystarczą, żeby wiedzieć, gdzie kogoś szukać.</p><div class="tropg" id="trpBody"></div></div>`);
+let trpFrom='map';
+function openTropy(from){trpFrom=from;$('trpBody').innerHTML=FAM.map(f=>{const cl=famClues(f),got=fam()[f.id],rdy=famReady(f);
+  const st=got?`<b class="tok">W kryjówce od dnia ${got}</b><p>${f.gain}</p>`:rdy?`<b class="tgo">Szukaj: ${esc(POI[f.poi].name)}</b><p>Znajdź w budynku znak rudego lisa i zapukaj.</p>`:`<b>Tropy: ${cl.length} z ${FAM_NEED}</b><p>${cl.length?'Jeszcze jeden trop.':'Na razie nic nie wiadomo.'}</p>`;
+  return`<div class="box"><h3>${f.n}</h3><p class="tkto">${f.kto[0].toUpperCase()+f.kto.slice(1)}</p>${st}<div class="tic">${cl.map(k=>`<figure><img src="${iconURL(k,0)}" alt=""><figcaption>${ID[k].n}</figcaption></figure>`).join('')}</div></div>`}).join('');show('tropy')}
+$('trpBack').onclick=()=>show(trpFrom);
+{const b=document.createElement('button');b.className='btn ghost';b.id='mapTrop';b.onclick=()=>openTropy('map');$('mapBase').before(b);
+ const q=document.createElement('button');q.className='btn ghost';q.id='pauseTrop';q.textContent='Tropy';q.onclick=()=>openTropy('pause');$('pauseMenu').before(q)}
+renderMap=(function(_r){return function(){_r();$('mapTrop').textContent='Tropy '+Object.keys(fam()).length+'/3'}})(renderMap);
+mSelect=(function(_m){return function(){_m();const f=famLeft().find(f=>f.poi===G.sel_loc&&famReady(f));if(f){const h=document.querySelector('#mapSide h2');if(h)h.insertAdjacentHTML('afterend',`<div class="tmap">Tu prowadzą tropy: ${f.n}</div>`)}}})(mSelect);
+update=(function(_u){return function(dt){_u(dt);if(STQ.length&&mode==='play'&&player&&!player.dead&&!ATK)showStory()}})(update);
+(function(){const st=document.createElement('style');st.textContent=`
+#opow{display:flex;align-items:center;justify-content:center}#opow[hidden]{display:none}.opbox{display:flex;gap:26px;align-items:center;max-width:820px;background:var(--panel,#171614);border:1px solid var(--line);padding:24px 28px}
+#opImg{width:150px;height:150px;object-fit:contain;flex:none}#opImg[hidden]{display:none}.optx h2{margin:2px 0 8px}.optx p{font:500 19px/1.45 var(--ui);color:#efe7d4;margin:0 0 10px}.optx .opy{color:var(--amber);font-weight:600}
+.tropg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.tropg p{font:500 16px/1.35 var(--ui);margin:4px 0;color:#d8d0bf}.tropg b{font:700 18px var(--ui);color:#efe7d4}.tropg .tkto{color:#a89f8c;margin-top:0}.tropg .tok{color:#9ccf8a}.tropg .tgo{color:var(--amber)}
+.tic{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tic figure{margin:0;display:flex;align-items:center;gap:6px}.tic img{width:38px;height:38px;object-fit:contain}.tic figcaption{font:600 14px/1.15 var(--ui);color:#d8d0bf}
+.tmap{font:700 15px var(--ui);color:#0b0c0d;background:var(--amber);padding:3px 8px;margin:0 0 6px}
+.phone .opbox{padding:14px 20px;max-width:88vw}.phone .optx p{font-size:18px;line-height:1.35}.phone #opImg{width:120px;height:120px}.phone .tropg{flex:1;min-height:0;margin:0;gap:8px}.phone .tropg .box{overflow:hidden}.phone #mapStore{display:none}
+.pbtns{flex-wrap:wrap}.phone #toasts{top:calc(128px + env(safe-area-inset-top,0px))}`;document.head.appendChild(st)})();
+
 let last=performance.now();
 /* grading i bloom (WebGL2): chłodniejsza, bardziej kontrastowa noc, ciepły dzień, poświata ognia i lamp */
 function glFx(){const n=smooth(phase()),fl=(typeof WX!=='undefined'&&WX.flash)||0,m=(a,b)=>a+(b-a)*n;
   const wt=typeof WX!=='undefined'&&WX.t,wk=(wt&&WX.k||0)*(WX.in==null?1:WX.in),sc=scale*dpr;
   return{time:time,scroll:camX*sc,hz:1-(F[0]-camY)*sc/cv.height,day:1-n,fog:wt==='fog'?wk*.55:0,rain:(wt==='rain'||wt==='storm')?wk:0,bloom:Math.min(1.2,m(.2,.62)+fl*.5),thr:m(.78,.5),knee:.4,gain:[m(1.02,.98),m(1.0,1.0),m(.97,1.05)],lift:[0,m(0,.004),m(0,.016)],sat:m(1.04,.96),con:m(1.02,1.03)}}
 render=(function(_r){return function(){if(GLON){ctx.beginFrame();_r();ctx.endFrame(window.__fxOff?{bloom:0,gain:[1,1,1],lift:[0,0,0],sat:1,con:1}:glFx())}else if(ctx instanceof GL2D){}else _r()}})(render);
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);stepSnd();zStepSnd();
+function frame(now){requestAnimationFrame(frame);/* najpierw kolejna klatka: pojedynczy błąd nie może zatrzymać gry */
+  const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);stepSnd();zStepSnd();
   if(mode==='play'||mode==='menu'||mode==='pause'||mode==='inv'||!document.querySelector('.screen:not([hidden])'))render();
-  updHud();requestAnimationFrame(frame)}
+  updHud()}
 requestAnimationFrame(frame);
 </script>
 
