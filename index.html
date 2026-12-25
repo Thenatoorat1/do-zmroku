@@ -4733,6 +4733,15 @@ zFrame=(function(_f){return function(z){const r=_f(z);if(z.type!=='muffinek'||!x
   if(n==='idle')return[z.cut?'idle_s':n,z.state==='killed'?0:Math.floor((time+z.ph)*5)%8];
   if(MU_LH[n]&&z.hitT>0)return['hit',muFr('hit',Math.max(0,(z.hitA?z.hitD||.72:.55)-z.hitT))];
   return r}})(zFrame);
+/* Łazęga: nowy chód, atak, trafienie i śmierć; ręce są wyciągnięte (klatka 2) w chwili zadania obrażeń (0,55 s) */
+{const img=loadImg('a/npc/lazega_ruch.webp'),X=ZT.lazega.xa=ZT.lazega.xa||{};['walk','attack','hit','death_fall'].forEach((n,r)=>X[n]={img,k:r?.835:.889,m:row288(r,171)})}
+const LZ_CYC=140,LZ_T={attack:[.2,.42,.64,.74,.86,.98,1.07],hit:[.04,.1,.2,.27,.34,.41,.48],death_fall:[.09,.2,.31,.41,.5,.59,.72]},lzFr=(n,t)=>{const i=LZ_T[n].findIndex(e=>t<e);return i<0?7:i};
+zFrame=(function(_f){return function(z){const r=_f(z);if(z.type!=='lazega'||!xaOk(z,'walk'))return r;const n=r[0];
+  if(n==='death_fall')return[n,lzFr(n,z.da.t),r[2]];if(z.dead)return r;
+  if(n==='walk')return[n,Math.floor(z.walkP/.075/LZ_CYC*8)%8];
+  if(n==='attack')return[n,lzFr(n,z.atk)];
+  if(n==='hit')return[n,lzFr(n,Math.max(0,.55-z.hitT))];
+  return r}})(zFrame);
 /* zabity w biegu pada na brzuch i sunie z rozpędu */
 const MZ_SLIDE=[0,60,118,172,216,248,266,272];
 killZombie=(function(_k){return function(z,dir){const was=z.dead,run=z.type==='maratonczyk'&&z.sprinting&&z.mzT>.3&&!z.stair&&xaOk(z,'run_death');_k(z,dir);
