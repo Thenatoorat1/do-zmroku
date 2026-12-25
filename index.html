@@ -545,7 +545,7 @@ body.touch .hide-touch{display:none}
 
   <div id="menu" class="overlay">
     <div class="card">
-      <div class="eyebrow">Prototyp 0.7</div>
+      <div class="eyebrow">Survival w Nowym Sączu</div>
       <h1>Do Zmroku</h1>
       <p class="lead">Ruda Basia straciła rodzinę z oczu w noc, gdy wysadzono mosty. Szuka mamy, brata i przyjaciółki w mieście, które należy już do martwych. Wychodzi za dnia i wraca do kryjówki, zanim zapadnie zmrok.</p>
       <nav class="mainnav" aria-label="Menu główne">
@@ -623,7 +623,7 @@ body.touch .hide-touch{display:none}
         <dt>Czcionki</dt><dd>Crimson Pro, Barlow Semi Condensed (Google Fonts, licencja SIL OFL)</dd>
         <dt>Inspiracja</dt><dd>Into the Dead: Our Darkest Days</dd>
       </dl>
-      <p class="lead" style="font-size:15px">Prototyp 0.8. Gra jest w budowie: kolejne postacie, zombie i przedmioty pojawiają się też w glosariuszu.</p>
+      <p class="lead" style="font-size:15px">Gra jest w budowie: kolejne postacie, zombie i przedmioty pojawiają się też w glosariuszu.</p>
     </div>
   </div>
 
@@ -3891,7 +3891,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.23.0';
+const GAME_VER='0.24.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -4846,7 +4846,7 @@ const _sn=sleepNight;sleepNight=function(q){
     if(!a.alive)return`<div class="dsch dead"><b>${esc(c.first)}</b><span class="dl dn">nie przeżył${he} nocy</span></div>`;
     const dh=a.hp-b.hp;
     return`<div class="dsch"><b>${esc(c.first)}</b><span class="dl">Zdrowie <span class="${dh>0?'up':dh<0?'dn':''}">${b.hp} → ${a.hp}</span>/${a.hpMax}</span>
-      <small>Głód ${b.hunger} → ${a.hunger} · Pragnienie ${b.thirst} → ${a.thirst} · Wypoczęcie ${b.rest} → ${a.rest}${a.wound?' · <span class="dn">krwawi</span>':''}</small></div>`}).join('');
+      <small>Sytość ${b.hunger} → ${a.hunger} · Nawodnienie ${b.thirst} → ${a.thirst} · Wypoczęcie ${b.rest} → ${a.rest}${a.wound?' · <span class="dn">krwawi</span>':''}</small></div>`}).join('');
   const raids=log.raids.filter(r=>true);let ev='';
   if(raids.length)for(const r of raids){const n=Object.values(r.items).reduce((a,b)=>a+b,0),he=r.fem?'a':'';
     ev+=r.ok?`<p class="ev">${esc(r.who)} wyprawił${he} się do: <em>${esc(r.loc)}</em>. Zabite: ${r.kills}, przeszukane miejsca: ${r.searched}, przyniesione przedmioty: <em>${n}</em>.</p>`
@@ -5777,6 +5777,111 @@ $('glList').addEventListener('click',e=>{const c=e.target.closest('.gitem');if(!
 addEventListener('resize',()=>{pgRun();if(isPhone()&&mode==='prep')prepStep(+$('prep').dataset.step||1)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(pgRun);
 setInterval(()=>{if(typeof isTouch!=='undefined')syncTouch()},250);
+/* ================= ZAPIS GRY, KONIEC GRY I REKORD ================= */
+/* własne ekrany: klasa .screen w #game, pokazywane przez show(id) */
+const XSCR={};let curScr=null;
+function mkScreen(id,html){const el=document.createElement('div');el.id=id;el.className='screen xscr';el.hidden=true;el.innerHTML=html;$('game').appendChild(el);XSCR[id]=el;return el}
+show=(function(_s){return function(id){curScr=id;for(const k in XSCR)XSCR[k].hidden=k!==id;return _s(id)}})(show);
+/* powrót z menu głównego na ten ekran, z którego się wyszło (podsumowanie dnia, trop, koniec gry) */
+goMenu=(function(_g){return function(){const scr=curScr;_g();if(resume&&resume.screen==='report'&&scr)resume.screen=scr}})(goMenu);
+$('pauseMenu').onclick=goMenu;$('sysMenu').onclick=()=>{if(mode==='play')setPause(true);else goMenu()};
+
+const SAVE_KEY='dozmroku-zapis',REC_KEY='dozmroku-rekord',SAVE_V=1;
+let onRaid=false,saveBad=false,REC={d:0,k:0,n:0,w:0};
+try{Object.assign(REC,JSON.parse(localStorage.getItem(REC_KEY)||'{}'))}catch(e){}
+const saveRec=()=>{try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}};
+function gStat(){return G.stat||(G.stat={kills:0,raids:0,searched:0,nights:0})}
+/* z postaci zapisujemy tylko to, co się zmienia; portret, historia i cechy wracają z definicji */
+const CH_SKIP=new Set(['portrait','story','bio','pal','look','traits']);
+const packCh=c=>Object.fromEntries(Object.entries(c).filter(([k])=>!CH_SKIP.has(k)));
+function unpackCh(s){if(!s.main&&!CPOOL.some(t=>t.id===s.cid))return null;const c=s.main?makeMain():mkPoolChar(CPOOL.find(t=>t.id===s.cid));Object.assign(c,s);if(c.weapon&&!WP[c.weapon.id])c.weapon=null;return c}
+const gridOk=g=>{if(g&&g.items)g.items=g.items.filter(it=>ID[it.id]);return g};
+function canSave(){return!!(G&&G.chars&&G.chars.some(c=>c.alive)&&!onRaid&&!(typeof ATK!=='undefined'&&ATK)&&!drag)}
+function saveGame(){
+  if(!canSave())return false;if(G.inBase&&player)syncChar();
+  const{chars,cands,sel,main,raid,inBase,...rest}=G;
+  const r=raid&&raid.loc&&raid.raider?{loc:raid.loc.id,raider:raid.raider.id,task:raid.task,bagType:raid.bagType,bag:raid.bag}:null;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:SAVE_V,ver:GAME_VER,at:Date.now(),g:{...rest,chars:chars.map(packCh),raid:r}}));return true}
+  catch(e){if(!saveBad){saveBad=true;toast('Nie udało się zapisać gry. Sprawdź wolne miejsce albo tryb prywatny przeglądarki.',5000)}return false}}
+function peekSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&s.v===SAVE_V&&s.g&&s.g.chars.some(c=>c.alive)?s:null}catch(e){return null}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+function loadGame(){
+  const s=peekSave();if(!s)return false;const old=G;
+  try{
+    const{chars,raid,...g}=s.g;
+    const list=chars.map(unpackCh).filter(Boolean);if(!list.some(c=>c.alive))throw new Error('brak postaci');
+    CID=Math.max(CID,...list.map(c=>c.id+1));
+    G={...g,chars:list,cands:[],sel:[],main:list.find(c=>c.main)||makeMain(),raid:null};
+    if(!POI[G.baseId])G.baseId='kryjowka';
+    const grids=[G.storage,raid&&raid.bag];for(const st of Object.values(G.locState||{}))for(const c of st.conts||[])grids.push(c);
+    for(const q of grids)if(gridOk(q))for(const it of q.items)UID=Math.max(UID,(it.uid||0)+1);
+    if(raid&&POI[raid.loc])G.raid={loc:locFromPoi(POI[raid.loc]),raider:list.find(c=>c.id===raid.raider)||list[0],task:raid.task,bagType:raid.bagType,bag:raid.bag};
+    onRaid=false;resume=null;MVB=null;player=null;comp=null;ensureMerch();enterBase();syncSys();return true
+  }catch(e){console.error('zapis',e);G=old;toast('Nie udało się wczytać zapisu.',4000);return false}}
+/* kiedy zapisujemy: w kryjówce i na mapie, po każdej wyprawie i nocy; wypad w toku się nie zapisuje */
+enterBase=(function(_e){return function(){const r=_e();saveGame();return r}})(enterBase);
+launchRaid=(function(_l){return function(){saveGame();onRaid=true;gStat().raids++;return _l()}})(launchRaid);
+setInterval(()=>{if(['play','pause','map','prep','craft'].includes(mode))saveGame()},8000);
+addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+if(navigator.storage&&navigator.storage.persist)addEventListener('pointerdown',()=>navigator.storage.persist().catch(()=>{}),{once:true});
+
+/* --- menu: Kontynuuj z zapisu --- */
+const liveGame=()=>!!(resume&&G&&G.chars&&G.chars.some(c=>c.alive));
+refreshMenu=(function(_r){return function(){_r();const s=liveGame()?null:peekSave(),b=$('contBtn'),day=liveGame()?G.day:s?s.g.day:0;b.hidden=!day;if(day)b.textContent='Kontynuuj · dzień '+day;
+  $('menuRec').textContent=REC.d?'Twój rekord: '+dayN(REC.d)+(REC.w?' · rodzina odnaleziona':''):''}})(refreshMenu);
+const dayN=n=>n+(n===1?' dzień':' dni');
+{const p=document.createElement('p');p.id='menuRec';document.querySelector('#menu .lead').after(p);
+ const q=document.createElement('p');q.className='lead psave';q.textContent='Gra zapisuje się sama w kryjówce. Jeśli zamkniesz ją w trakcie wypadu, wrócisz do chwili przed wyjściem.';document.querySelector('#pause .pbtns').before(q)}
+contGame=(function(_c){return function(){if(liveGame())return _c();initAudio();setGain();loadGame()}})(contGame);
+$('contBtn').onclick=contGame;
+$('newBtn').onclick=(function(_n){return function(e){
+  if(!liveGame()&&peekSave()&&!newArmed){newArmed=1;const nb=$('newBtn');nb.textContent='Nowa gra? Obecna przepadnie. Kliknij jeszcze raz';nb.classList.add('warn');setTimeout(()=>{if(newArmed)refreshMenu()},4000);return}
+  return _n.call(this,e)}})($('newBtn').onclick);
+
+/* --- przyczyna śmierci --- */
+let deathBy='';
+const markHit=z=>{const p=player;if(p.dead||p.inv>0)return;const T=z&&(ZT[z.type]||ANI[z.type]);deathBy=T&&T.n||'Odniesione rany';p.hbT=time};
+hurtPlayer=(function(_h){return function(dmg,z){markHit(z);return _h(dmg,z)}})(hurtPlayer);
+lightHurt=(function(_h){return function(z,dmg){markHit(z);return _h(z,dmg)}})(lightHurt);
+land=(function(_l){return function(p,h){if(p===player)deathBy='Upadek z wysokości';return _l(p,h)}})(land);
+die=(function(_d){return function(){const p=player;if(p&&!p.dead&&deathBy!=='Upadek z wysokości'&&!(time-(p.hbT==null?-99:p.hbT)<1.5))deathBy=p.wound?'Wykrwawienie':'Odniesione rany';return _d()}})(die);
+function noteFall(c,why){(G.fallen=G.fallen||[]).push({n:c.name,d:G.day,why})}
+endRaid=(function(_e){return function(ok){if(mode==='report')return;const ch=G.raid.raider,why=deathBy||'Odniesione rany',s=gStat();s.kills+=kills|0;s.searched+=(stats&&stats.searched)|0;
+  const r=_e(ok);deathBy='';onRaid=false;if(!ok)noteFall(ch,why);
+  if(G.chars.some(c=>c.alive))saveGame();else{clearSave();$('repNext').textContent='Podsumowanie'}
+  return r}})(endRaid);
+$('repNext').onclick=(function(_n){return function(e){if(!G.chars.some(c=>c.alive))return showEnd();return _n.call(this,e)}})($('repNext').onclick);
+sleepNight=(function(_s){return function(q){
+  const day=G.day,why=new Map(G.chars.filter(c=>c.alive).map(c=>{const w=[];if(c.hunger<30)w.push('głód');if((c.thirst==null?80:c.thirst)<35)w.push('pragnienie');if(c.wound||(player&&player.ch===c&&player.wound))w.push('wykrwawienie');return[c,w.join(', ')||'odniesione rany']}));
+  _s(q);gStat().nights++;
+  for(const[c,w]of why)if(!c.alive)(G.fallen=G.fallen||[]).push({n:c.name,d:day,why:w[0].toUpperCase()+w.slice(1)+' (noc)'});
+  if(G.chars.some(c=>c.alive))saveGame();else{G.day=day;clearSave();showEnd()}}})(sleepNight);
+
+/* --- ekran końca gry --- */
+mkScreen('koniec',`<div class="wrap dsw"><div class="eyebrow">Koniec gry</div><h2>Nikt już nie wróci przed zmrokiem</h2><p class="lead" id="enLead"></p>
+<div class="rep" id="enBody"></div><div class="repfoot"><button class="btn ghost" id="enMenu">Menu główne</button><button class="btn" id="enNew">Nowa gra</button></div></div>`);
+const statRow=(a,b)=>`<p class="ev enr"><span>${a}</span><em>${b}</em></p>`;
+function statRows(){const s=gStat();return statRow('Przetrwane dni',G.day)+statRow('Zabite zombie',s.kills)+statRow('Wyprawy',s.raids)+statRow('Przeszukane miejsca',s.searched)+statRow('Odkryte miejsca na mapie',Object.keys(G.disc).length)}
+function showEnd(){
+  const s=gStat(),best=G.day>REC.d,old=REC.d;REC.n++;REC.d=Math.max(REC.d,G.day);REC.k=Math.max(REC.k,s.kills);saveRec();clearSave();
+  $('enLead').textContent=best?(old?`Nowy rekord! Poprzedni to ${dayN(old)}.`:`${dayN(G.day)}. To Twój pierwszy rekord do pobicia.`):`Tym razem ${dayN(G.day)}. Rekord to ${dayN(old)}.`;
+  $('enBody').innerHTML=`<div class="box"><h3>Wasza historia</h3><div class="pgb">${statRows()}</div></div>
+    <div class="box"><h3>Polegli</h3><div class="pgb">${(G.fallen||[]).map(f=>`<div class="dsch dead"><b>${esc(f.n)}</b><span class="dl">dzień ${f.d}</span><small>${esc(f.why)}</small></div>`).join('')||'<p class="ev">Nikt.</p>'}</div></div>`;
+  resume=null;mode='report';$('hud').hidden=true;$('touch').hidden=true;hold.left=hold.right=hold.run=false;show('koniec')}
+$('enMenu').onclick=()=>{resume=null;mode='menu';show('menu');refreshMenu()};
+$('enNew').onclick=()=>{resume=null;newGame();mode='select';show('select');renderSelect();syncSys()};
+
+/* --- pytanie przed rozbiórką --- */
+objSpots=(function(_o){return function(oid,s,x,f){const sp=_o(oid,s,x,f);for(const q of sp)if(typeof q.label==='string'&&q.label.startsWith('Rozbierz')){const act=q.act;
+  q.act=()=>askDlg(q.label.replace(': ',' ')+'?','Zniknie z kryjówki, a do magazynu wróci połowa materiałów.','Rozbierz','Zostaw',act)}return sp}})(objSpots);
+(function(){const st=document.createElement('style');st.textContent=`
+#menuRec{font:600 17px var(--ui);color:var(--amber);margin:10px 0 0}#menuRec:empty{display:none}.psave{font-size:15px;margin:8px 0 14px}
+.enr{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line)}.enr:first-child{border-top:0}.dsch.dead small{color:#d8b0a4}
+.needs{color:#e2d9c6}#bag,#noiseWrap{color:#e2d9c6}
+.phone .needs{font-size:15px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000}.phone #bag,.phone #noiseWrap{font-size:16px;text-shadow:0 1px 3px #000,0 0 6px #000}.phone #noiseBar{height:8px}
+.phone .xscr .wrap{gap:5px}.phone .xscr .wrap>.eyebrow,.phone .xscr .wrap>h2{margin-left:116px;flex:none}.phone .xscr h2{font-size:22px;margin-top:0;margin-bottom:0;line-height:1.15}.phone .xscr .wrap>.lead{margin-top:6px}`;document.head.appendChild(st)})();
+refreshMenu();
+
 let last=performance.now();
 /* grading i bloom (WebGL2): chłodniejsza, bardziej kontrastowa noc, ciepły dzień, poświata ognia i lamp */
 function glFx(){const n=smooth(phase()),fl=(typeof WX!=='undefined'&&WX.flash)||0,m=(a,b)=>a+(b-a)*n;
