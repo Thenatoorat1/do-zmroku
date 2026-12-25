@@ -3891,7 +3891,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.24.0';
+const GAME_VER='0.25.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -5881,6 +5881,71 @@ objSpots=(function(_o){return function(oid,s,x,f){const sp=_o(oid,s,x,f);for(con
 .phone .needs{font-size:15px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000}.phone #bag,.phone #noiseWrap{font-size:16px;text-shadow:0 1px 3px #000,0 0 6px #000}.phone #noiseBar{height:8px}
 .phone .xscr .wrap{gap:5px}.phone .xscr .wrap>.eyebrow,.phone .xscr .wrap>h2{margin-left:116px;flex:none}.phone .xscr h2{font-size:22px;margin-top:0;margin-bottom:0;line-height:1.15}.phone .xscr .wrap>.lead{margin-top:6px}`;document.head.appendChild(st)})();
 refreshMenu();
+
+/* ================= NOCNE ATAKI NA KRYJÓWKĘ ================= */
+/* G.atak={day,no}: noc dnia `day` będzie nocą ataku; zapowiedź pojawia się dzień wcześniej rano */
+let ATK=null;
+const ATK_LEN=95;
+const atkIn=()=>G&&G.atak?G.atak.day-G.day:99;
+const atkSize=()=>Math.min(12,3+Math.floor((G.atak&&G.atak.no||0)*1.3)+Math.floor(G.day/10));
+morningBase=(function(_m){return function(){const o=_m();
+  if(!G.atak)G.atak={day:Math.max(4,G.day+1),no:0};
+  if(G.nocMsg){toast(G.nocMsg);G.nocMsg=null}
+  const d=atkIn();if(d===1)toast('W okolicy kręci się coraz więcej martwych. Jutro w nocy przyjdą pod kryjówkę: przygotuj barykady i broń.');
+  else if(d<=0)toast('<b>Dziś w nocy atak na kryjówkę.</b> Spodziewaj się ok. '+atkSize()+' martwych.');
+  return o}})(morningBase);
+sleepNight=(function(_s){return function(q){
+  if(ATK)return toast('Nie teraz. Martwi są pod kryjówką.');
+  if(atkIn()>0){const m=G.nocMsg;_s(q);if(m)$('dsLead').textContent=m;return}
+  askDlg('Zaczynamy noc?','Pod kryjówkę przyjdzie ok. '+atkSize()+' martwych. Barykady ich zatrzymają, ale trzeba bronić się do świtu.'+(BAR.some(b=>b.hp>0)?'':' Nie masz jeszcze żadnej barykady.'),'Jesteśmy gotowi','Jeszcze nie',()=>startAtk(q))}})(sleepNight);
+function startAtk(q){syncChar();const sides=[...new Set(defSpotsDef(BL.b.def).map(s=>s.id.replace(/[0-9]/g,'')))];
+  const main=pick(sides);ATK={q,t:0,wait:7,n:atkSize(),sides,main,k0:kills,cd:0};
+  G.baseClock=clock=22.5*60;edgeArm=defArm=false;if(comp){compWake(comp);atkGuard()}
+  showState('Nadchodzą z '+(main==='left'?'lewej':'prawej'),'Noc:');toast('Broń wejścia. Zapasy z magazynu masz pod ręką.',3500);snd('zombie_jek',null,.8)}
+const atkDoor=()=>{const e=defSpotsDef(BL.b.def).find(s=>s.id===ATK.main+'1');return e.x+(ATK.main==='left'?235:-235)};
+function atkGuard(){comp.ai={state:'go',act:{k:'wander',x:atkDoor(),f:0,dur:[999,999]},route:stairRoute(comp.f,0)||[]}}
+function atkSpawn(){const far=ATK.sides.length>1&&R()<.25?ATK.sides.find(s=>s!==ATK.main):ATK.main,b=zombies.length;bazaFala(1,far);
+  const z=zombies[b];if(z){z.eating=false;z.wasCalm=false;z.alertT=0}ATK.n--}
+function atkTick(dt){const A=ATK,p=player;
+  A.t+=dt;if(A.wait>0){A.wait-=dt;if(A.wait>0)return}
+  A.cd-=dt;if(A.n>0&&A.cd<=0){atkSpawn();A.cd=2+R()*3.5}
+  for(const z of zombies){if(z.dead)continue;if(p.dead)continue;if(z.state!=='attack'&&z.state!=='killed'){if(z.state!=='chase')toChase(z);z.lastSeen=0;z.tx=p.x;z.tf=p.f}}
+  if(comp){comp.atkCD=(comp.atkCD||0)-dt;if(comp.atk>0){comp.atk-=dt;comp.moving=false;if(!comp.atkHit&&comp.atk<comp.atkDur*.55){comp.atkHit=true;
+      const z=comp.aim;if(z&&!z.dead&&z.f===comp.f&&Math.abs(z.x-comp.x)<95){const w=comp.ch.weapon&&WP[comp.ch.weapon.id];hitZ(z,(w&&!w.gun?w.dmg:.6)*.7,Math.sign(z.x-comp.x)||1,90,'towarzysz');sfx('hit',comp.x)}}}
+    else if(!comp.stair&&comp.atkCD<=0){const z=zombies.filter(z=>!z.dead&&z.f===comp.f&&!z.stair&&Math.abs(z.x-comp.x)<80).sort((a,b)=>Math.abs(a.x-comp.x)-Math.abs(b.x-comp.x))[0];
+      if(z){comp.aim=z;comp.face=Math.sign(z.x-comp.x)||1;comp.atk=comp.atkDur=.6;comp.atkHit=false;comp.atkCD=1.5+R()*.6}}}
+  if(p.dead)return;
+  const live=zombies.filter(z=>!z.dead).length;
+  if(!A.n&&!live)return endAtk(true);
+  if(A.t>ATK_LEN)endAtk(false)}
+function endAtk(won){const A=ATK,k=kills-A.k0,b=BL.b,inside=zombies.filter(z=>!z.dead&&z.x>b.x0&&z.x<b.x1).length;let msg;
+  gStat().kills+=Math.max(0,k);G.stat.def=(G.stat.def||0)+1;
+  if(won){for(const c of G.chars)if(c.alive)gainXP(c,25);const got=['zlom','rags','amunicja','deski','bandaz'].sort(()=>R()-.5).slice(0,2);for(const id of got)addItems(G.storage,id,id==='amunicja'?4:id==='bandaz'?1:2,true);
+    msg='Atak odparty, zabite: '+k+'. Przy ciałach: '+got.map(id=>ID[id].n.toLowerCase()).join(', ')+'.'}
+  else if(!inside)msg='Kryjówka wytrzymała do świtu. Reszta martwych odeszła.';
+  else{let lost=0;for(let i=0;i<inside*2;i++){const its=G.storage.items.filter(i=>!ID[i.id].quest);if(!its.length)break;const it=pick(its);if(it.qty>1)it.qty--;else removeIt(G.storage,it);lost++}
+    msg='Martwi weszli do środka i odeszli dopiero o świcie. Zniszczone zapasy: '+lost+'.'}
+  G.nocMsg=msg;G.atak={day:G.day+3+((R()*3)|0),no:(G.atak.no||0)+1};
+  hold.left=hold.right=hold.run=false;syncChar();
+  showState(won?'Atak odparty':'Świta','Noc:');ATK=null;zombies=zombies.filter(z=>z.dead);G.atkEnd={q:A.q,t:1.8}}
+update=(function(_u){return function(dt){_u(dt);if(mode!=='play'||!G||!G.inBase)return;
+  if(ATK)atkTick(dt);else if(G.atkEnd&&(G.atkEnd.t-=dt)<=0){const q=G.atkEnd.q;delete G.atkEnd;if(!player.dead)sleepNight(q)}}})(update);
+/* przebudowa kryjówki w trakcie ataku (np. nowa barykada) nie może usunąć zombie */
+rebuildBase=(function(_r){return function(){if(!ATK)return _r();syncChar();const zs=zombies,cx=comp&&[comp.x,comp.f],k=kills;_r();zombies=zs;kills=k;for(const z of zs)z.barHit=z.onBar=null;if(comp){comp.x=cx[0];comp.f=cx[1];comp.y=F[comp.f];atkGuard()}}})(rebuildBase);
+updEdges=(function(_u){return function(){if(!ATK&&!(G&&G.atkEnd))_u()}})(updEdges);
+/* śmierć w kryjówce (atak albo wykrwawienie): dalej gra ten, kto został */
+die=(function(_d){return function(){if(!G.inBase)return _d();const p=player;if(p.dead)return;if(!(time-(p.hbT==null?-99:p.hbT)<1.5))deathBy=p.wound?'Wykrwawienie':'Odniesione rany';
+  p.dead=true;p.hp=0;setTimeout(()=>baseDeath(p),1800)}})(die);
+function baseDeath(p){const ch=p.ch;if(!ch.alive)return;ch.alive=false;ch.hp=0;noteFall(ch,deathBy);deathBy='';
+  const nc=G.chars.find(c=>c.alive);if(!nc){ATK=null;return showEnd()}
+  const at=comp&&comp.ch===nc?comp:p;G.activeId=nc.id;player=newPlayer(nc,G.storage);player.x=at.x;player.f=at.stair?0:at.f;player.y=F[player.f];player.face=at.face;player.inv=1.5;comp=null;
+  $('portrait').src=nc.portrait;$('hudName').textContent=nc.first;showState(ch.first+' nie żyje','Teraz sterujesz: '+nc.first);if(!ATK)saveGame()}
+updHud=(function(_u){return function(){_u();if(mode!=='play'||!player||!G.inBase)return;const d=atkIn(),el=$('bag');
+  const t=ATK?'Martwi: '+(ATK.n+zombies.filter(z=>!z.dead).length):d<=0?'Atak dziś w nocy':d===1?'Atak jutro w nocy':'';if(t)el.innerHTML='Dzień '+G.day+' · <b class="atkw">'+t+'</b>'}})(updHud);
+renderMap=(function(_r){return function(){_r();const d=atkIn();if(d<=1)$('mapDay').innerHTML=esc($('mapDay').textContent)+' · <b class="atkw">atak '+(d<=0?'dziś':'jutro')+' w nocy</b>'}})(renderMap);
+renderGloss=(function(_r){return function(tab){_r(tab);if(tab!=='kryjowka')return;
+  $('glList').insertAdjacentHTML('afterbegin','<div class="ge wide"><div class="gi" style="min-height:0"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#d6a23a" stroke-width="1.6"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg></div><div><b class="gn">Nocne ataki</b><div class="gs">Obrona</div><p>Co kilka dni martwi przychodzą nocą pod kryjówkę. Ostrzeżenie pojawia się dzień wcześniej. Noc zaczyna się, gdy położysz się spać, i trzeba wytrwać do świtu. Towarzysz pilnuje wejścia razem z tobą. Jeśli martwi będą w środku o świcie, zniszczą część zapasów.</p></div></div>')}})(renderGloss);
+(function(){const st=document.createElement('style');st.textContent='.atkw{color:#f0a090;font-weight:700}';document.head.appendChild(st)})();
 
 let last=performance.now();
 /* grading i bloom (WebGL2): chłodniejsza, bardziej kontrastowa noc, ciepły dzień, poświata ognia i lamp */
