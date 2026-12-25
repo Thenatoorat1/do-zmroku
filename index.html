@@ -2801,14 +2801,14 @@ function readSign(){const here=POI[G.raid&&G.raid.loc?G.raid.loc.id:'']||POI[G.b
   if(!near.length){toast('Nic nowego. Okolica jest już znana.');return}
   for(const p of near)G.disc[p.id]=true;sfx('pick');showState(near.map(p=>p.name).join(', '),'Na mapie:')}
 function genLevel(poi){
-  const L=LVL[poi.levelId]||LVL.srodmiescie,T=TPL[L.id]||TPL.srodmiescie,r=mulberry(hashS(poi.id)),rp=a=>a[(r()*a.length)|0];
-  LV=L;WORLD_W=Math.round(L.lengthPx*AS);F=[600,284];
+  const L=LVL[poi.levelId]||LVL.srodmiescie,T=TPL[L.id]||TPL.srodmiescie,r=mulberry(hashS(poi.id+(G&&G.seed||''))),rp=a=>a[(r()*a.length)|0];
+  const res=typeof G!=='undefined'&&G&&G.merch&&G.merch.poi===poi.id&&G.merch.day===G.day?760:0;LV=L;WORLD_W=Math.round(L.lengthPx*AS)+res;F=[600,284];
   const left=L.exits.includes('left'),right=L.exits.includes('right');
   LVX={startX:left?270:WORLD_W-270,exitL:left,exitR:right};
   BGP=(T.bg||[]).map((id,i)=>({id,x:400+i*1300+r()*500}));
   if(left)P('barricade',120,0);else placeLP('rubble',20,r);
   if(right)P('barricade',WORLD_W-130,0);else placeLP('rubble',WORLD_W-380,r);
-  const res=typeof G!=='undefined'&&G&&G.merch&&G.merch.poi===poi.id&&G.merch.day===G.day?760:0,resL=left?res:0,resR=left?0:res;
+  const resL=left?res:0,resR=left?0:res;
   const zs=[],dz=poi.danger||1;let x=480+resL,built=0;const nB=T.nB||99,forced=(POI_B[poi.id]||[]).slice();
   while(x<WORLD_W-640-resR){
     const se=x+170+r()*330;let sx=x+40;
@@ -2818,7 +2818,7 @@ function genLevel(poi){
     x=sx+20;if(x>WORLD_W-900-resR)break;
     if(built>=nB){x+=200;continue}
     const fo=forced.length&&built>=(forced.at0||0)?forced.shift():null;
-    if(!fo&&T.deco&&r()<.12){const id=rp(T.deco),w=KP[id].width*AS;P('kdeco',x+w/2,0,{id});x+=w+60;continue}
+    if(!fo&&T.deco&&r()<.12&&built){const id=rp(T.deco),w=KP[id].width*AS;P('kdeco',x+w/2,0,{id});x+=w+60;continue}
     const two=fo?fo.rooms.length>1:r()<T.two,rooms=fo?fo.rooms:two?rp(T.r2):rp(T.r1),n=fo&&fo.n||(two?3+(r()<.5?1:0):2+(r()<.6?1:0));
     const _mk=bgMark();const b=kitB(x,{rooms,n,tex:fo&&fo.tex||rp(T.tex),roof:fo&&fo.roof||(two?rp(T.roof2):rp(T.roof1)),rnd:r,sign:fo&&fo.sign||SIGNS[rooms[0]]||null,win:L.id==='srodmiescie'&&r()<.5?'window_old':r()<.25?'window_boarded':r()<.3?'window_pvc_broken':'window_pvc',door:rooms[0]==='hall'||rooms[0]==='garage'?'door_steel':rooms[0]==='shop'?'door_glass_double':'door_wood'});
     if(!fo&&r()<(B.some(q=>q.bg)?.3:.5))makeFront(b,_mk,r);
@@ -3891,7 +3891,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.26.0';
+const GAME_VER='0.27.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -4681,7 +4681,7 @@ function fxSpawnLevel(poi){if(!LV)return;for(const n of['fire_small','fire_med',
   if(WX.t){for(const n of(WX.t==='fog'?[WX.fog,'fog_ground']:['rain_far','rain_near','rain_splash','rain_splash_puddle'].concat(WX.t==='storm'?['lightning_flash','wind_leaves']:[])))fxImg(n);
     if(WX.t==='storm')for(let i=1;i<=4;i++)fxImg('bolt'+i);
     const msg={fog:'Gęsta mgła. Zombie widzą mniej, Ty też.',rain:'Deszcz. Kroki są cichsze, ogień gaśnie na zewnątrz.',storm:'Burza. Grzmoty zagłuszają hałas, ale ściągają zombie.'}[WX.t];setTimeout(()=>{if(mode==='play')toast(msg,3400)},1600)}}
-function fxPlace(id,x,r){
+function fxPlace(id,x,r){const R=r; /* szerokości z losowania miejsca, żeby układ był stały między wizytami */
   if(id==='fx_car'){const q=R(),v=q<.58?'car':q<.9?'van':'bus',d=VEH[v],o=mkVeh(v,x+d[0]/2,0,R()<.45);fxImg('veh_'+v+'_intact');fxImg('veh_'+v+'_charred');FXO.push(o);P('fxo',o.x,0,{o});return d[0]+10}
   if(id==='fx_barrel'){const n=1+((R()*3)|0);let w=0;for(let i=0;i<n;i++){const q=R(),v=q<.45?'ex':q<.75?'tox':'fb',o=mkBar(v,x+w+30,0);FXO.push(o);P('fxo',o.x,0,{o});w+=66}
     for(const nm of['barrel_explosive','barrel_boom','barrel_toxic','barrel_fire','toxic_pool','toxic_cloud','vehicle_explosion_fx'])fxImg(nm);return w}
@@ -4943,7 +4943,7 @@ updZombie=(function(_u){return function(z,dt){const r=_u(z,dt);
 /* --- rysowanie: osobne arkusze, wygaszona prawa krawędź komórki przy wybuchu --- */
 const FCV=document.createElement('canvas');FCV.width=FCV.height=256;const FCX=FCV.getContext('2d');
 drawZSprite=(function(_d){return function(z){if(!z.bloat)return _d(z);
-  const T=ZT[z.type],[n,i,flip]=zFrame(z),f=T.meta.a[n][i];if(f.length<7)return _d(z);
+  const T=ZT[z.type],[n,i,flip]=zFrame(z),f=T.meta.a[n][i];if(!f||f.length<7)return _d(z);
   const img=SMI[f[6]];if(!okI(img))return;const k=T.H/T.meta.H*SMR,c=ctx;let src=img,sx=f[0],sy=f[1];
   if(n[0]==='b'||n[0]==='s'){FCX.globalCompositeOperation='source-over';FCX.clearRect(0,0,256,256);FCX.drawImage(img,f[0],f[1],256,256,0,0,256,256);
     FCX.globalCompositeOperation='destination-in';const g=FCX.createLinearGradient(200,0,255,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');FCX.fillStyle=g;FCX.fillRect(0,0,256,256);src=FCV;sx=0;sy=0}
@@ -6052,7 +6052,80 @@ update=(function(_u){return function(dt){_u(dt);if(STQ.length&&mode==='play'&&pl
 .tic{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tic figure{margin:0;display:flex;align-items:center;gap:6px}.tic img{width:38px;height:38px;object-fit:contain}.tic figcaption{font:600 14px/1.15 var(--ui);color:#d8d0bf}
 .tmap{font:700 15px var(--ui);color:#0b0c0d;background:var(--amber);padding:3px 8px;margin:0 0 6px}
 .phone .opbox{padding:14px 20px;max-width:88vw}.phone .optx p{font-size:18px;line-height:1.35}.phone #opImg{width:120px;height:120px}.phone .tropg{flex:1;min-height:0;margin:0;gap:8px}.phone .tropg .box{overflow:hidden}.phone #mapStore{display:none}
-.pbtns{flex-wrap:wrap}.phone #toasts{top:calc(128px + env(safe-area-inset-top,0px))}`;document.head.appendChild(st)})();
+.pbtns{flex-wrap:wrap}.phone #toasts{top:calc(128px + env(safe-area-inset-top,0px))}.phone:not(:has(.screen:not([hidden]))) #toasts{left:calc(50% + 75px)}.phone:not(:has(.screen:not([hidden]))) .toast{max-width:min(460px,calc(100vw - 490px))}`;document.head.appendChild(st)})();
+
+/* ================= ROSNĄCE ZAGROŻENIE, NOWI TOWARZYSZE, ZDARZENIA NA WYPADACH ================= */
+/* --- inny układ ulic w każdej nowej grze (ten sam przez całą rozgrywkę) --- */
+newGame=(function(_n){return function(){_n();G.seed=((Math.random()*1e9)|0).toString(36)}})(newGame);
+/* --- poziom zagrożenia 1..5, co 5 dni wyższy --- */
+const thr=()=>G&&G.day?Math.min(5,1+Math.floor((G.day-1)/5)):1;
+pickZType=(function(_p){return function(){return G&&G.day&&R()<(thr()-1)*.08?pick(['smieciarz','maratonczyk','muffinek']):_p()}})(pickZType);
+newZombie=(function(_n){return function(x,f,face,type){const z=_n(x,f,face,type);z.hp*=1+.07*(thr()-1);return z}})(newZombie);
+morningBase=(function(_m){return function(){const o=_m();if((G.day-1)%5===0&&G.day>1&&G.day<=21)toast('<b>Zagrożenie w mieście rośnie: '+thr()+' z 5.</b> Martwych będzie więcej i będą twardsi, ale w nieruszonych miejscach łatwiej o dobre łupy.');return o}})(morningBase);
+/* --- miejsca żyją dalej: martwi wracają, a po 8 dniach część schowków znów coś ma --- */
+function refreshLoc(st){const gap=G.day-(st.last==null?G.day:st.last);if(gap>0){st.killed=Math.round(st.killed*Math.max(0,1-gap*.12));if(gap>=8&&st.conts)st.conts=st.conts.map(c=>c&&R()<.5?null:c)}st.last=G.day}
+let EVB=null,SRV=null,DROP=null,HOR=null;
+resetLevel=(function(_r){return function(){SRV=null;DROP=null;HOR=null;EVB=null;return _r()}})(resetLevel);
+const farX=(a,b)=>clamp(LVX.startX+(LVX.exitL?1:-1)*(a+R()*(b-a)),160,WORLD_W-160);
+function streetSpot(){for(let i=0;i<60;i++){const x=farX(1100,WORLD_W-700);if(!B.some(b=>x>b.x0-150&&x<b.x1+150)&&!containers.some(c=>c.f===0&&Math.abs(c.x-x)<170)&&!uses.some(u=>u.f===0&&Math.abs(u.x-x)<150))return x}return null}
+launchRaid=(function(_l){return function(){
+  ensureMerch();const id=G.raid.loc.id;if(G.locState[id])refreshLoc(G.locState[id]);
+  const r=_l(),lv=thr();G.locState[id].last=G.day;EVB=containers.length;
+  for(let i=0;i<(lv-1)*2;i++)zombies.push(newZombie(farX(750,WORLD_W-500),0));
+  player.lootB+=.03*(lv-1);
+  const team=G.chars.filter(c=>c.alive).length;if(team<2)G.alone=(G.alone||0)+1;else G.alone=0;
+  if(FOX)return r;
+  if(team<2?(G.alone>2||R()<.5):G.day>1&&R()<.14){if(placeSrv())return r}
+  if(G.day>1&&R()<.4){if(R()<.55)placeDrop();else HOR={t:35+R()*45,warned:false}}
+  return r}})(launchRaid);
+/* zdarzenia mają własne pojemniki: nie zapisujemy ich w stanie miejsca */
+endRaid=(function(_e){return function(ok){const st=G.raid&&G.raid.loc&&G.locState[G.raid.loc.id],n=EVB,was=mode;const r=_e(ok);if(was!=='report'&&n!=null&&st&&st.conts&&st.conts.length>n){st.conts.length=n;if(G.chars.some(c=>c.alive))saveGame()}return r}})(endRaid);
+
+/* --- zrzut z zapasami --- */
+function placeDrop(){const x=streetSpot();if(x==null)return false;const n=containers.length;placeLP('military_crates',x-60,R,[]);const c=containers[n];if(!c)return false;
+  c.name='Zrzut z zapasami';c.loot=[['mre',1,1,2],['bandaz',.8,1,2],['amunicja',.7,5,10],['antibiotics',.4,1,1],['apteczka',.4,1,1],['czesci',.5,1,2],['strzelba',.1,1,1],['kusza',.12,1,1],['army_shovel',.3,1,1]];
+  DROP={x:c.x,c};for(let i=0;i<2+thr();i++)zombies.push(newZombie(clamp(c.x+(R()*2-1)*330,120,WORLD_W-120),0));
+  toast('<b>Zrzut!</b> Samolot zostawił skrzynię z zapasami dalej na ulicy. Szukaj czerwonego dymu.',5200);return true}
+function drawDrop(){if(!DROP||DROP.c.searched)return;const c=ctx,y=F[0]-20;c.save();for(let i=0;i<9;i++){const t=((time*.16+i/9)%1),s=16+t*70;c.globalAlpha=.34*(1-t);c.fillStyle='#d0402e';c.beginPath();c.arc(DROP.x+70+Math.sin(time*.7+i*1.9)*14*t+t*60,y-t*330,s*.6,0,7);c.fill()}c.restore()}
+
+/* --- horda przechodzi ulicą --- */
+function updHorde(dt){const h=HOR;h.t-=dt;if(!h.warned&&h.t<14){h.warned=true;showState('Nadchodzi horda','Uwaga:');toast('Ulicą idzie duża grupa martwych. Schowaj się w budynku albo wracaj do wyjścia.',5000);snd('zombie_jek',null,1)}
+  if(h.t>0)return;HOR=null;const dir=LVX.exitL?-1:1,n=4+thr();
+  for(let i=0;i<n;i++){const x0=dir<0?Math.min(WORLD_W-60,camX+viewW+180):Math.max(60,camX-180),z=newZombie(clamp(x0-dir*i*75,60,WORLD_W-60),0,dir);z.eating=false;z.state='investigate';z.tx=dir<0?120:WORLD_W-120;z.tf=0;z.look=6;z.wasCalm=false;zombies.push(z)}}
+update=(function(_u){return function(dt){_u(dt);if(HOR&&mode==='play'&&!G.inBase)updHorde(dt)}})(update);
+
+/* --- ocalali do uratowania --- */
+function placeSrv(){const s=farSpot(700)||farSpot();if(!s)return false;const used=new Set([...G.chars.map(c=>c.cid),...(G.usedC||[])]),pool=CPOOL.filter(t=>!used.has(t.id));if(!pool.length)return false;
+  const ch=mkPoolChar(pick(pool));Object.assign(ch,{hunger:45,thirst:45,rest:50,hp:Math.round(ch.hpMax*.7)});const e=mkComp(ch,s.x);e.f=s.f;e.y=F[s.f];e.crA=1;SRV={...s,ch,e};sprOf(ch.spr);
+  uses.push({x:s.x,f:s.f,r:75,label:'Pomóż: '+ch.first,act:talkSrv});
+  zombies.push(newZombie(clamp(s.x+(R()<.5?-1:1)*170,s.b.x0+40,s.b.x1-40),s.f));for(let i=0;i<2;i++)zombies.push(newZombie(clamp(s.x+(R()<.5?-1:1)*(420+R()*200),120,WORLD_W-120),0));
+  toast('Ktoś woła o pomoc z jednego z budynków.',5000);return true}
+function talkSrv(){if(!SRV)return;const p=player,ch=SRV.ch;
+  if(zombies.some(z=>!z.dead&&(z.state==='chase'||z.state==='attack')&&Math.abs(z.x-p.x)<450))return toast(esc(ch.first)+': „Najpierw oni!”');
+  SRV.e.crA=0;SRV.e.face=Math.sign(p.x-SRV.e.x)||1;const full=G.chars.filter(c=>c.alive).length>1,bye=()=>{uses=uses.filter(u=>u.act!==talkSrv);SRV=null;(G.usedC=G.usedC||[]).push(ch.cid);gStat().saved=(G.stat.saved||0)+1;gainXP(p.ch,30)};
+  if(full)return askDlg(ch.name,'„Dzięki. Mam swoich ludzi, ale zostawię wam coś pod drzwiami.”','Uważaj na siebie','Jeszcze chwila',()=>{bye();const g=[pick(['mre','konserwa','woda']),pick(['bandaz','leki','amunicja']),pick(['czesci','tasma','deski'])].filter(i=>ID[i]);for(const i of g)addItems(G.storage,i,i==='amunicja'?6:2,true);toast('Do magazynu trafi: '+g.map(i=>ID[i].n.toLowerCase()).join(', ')+'.',4000)},null);
+  askDlg(ch.name,ch.prof+', '+ch.age+' lat. '+(ch.bio.startsWith(ch.prof+'. ')?ch.bio.slice(ch.prof.length+2):ch.bio),'Chodź z nami','Nie tym razem',()=>{bye();G.chars.push(ch);G.alone=0;toast('<b>'+esc(ch.first)+'</b> idzie do kryjówki. Spotkacie się na miejscu.',4500)},null)}
+drawMerchant=(function(_d){return function(){_d();if(!player||mode==='menu')return;drawDrop();if(SRV&&spotSeen(SRV))drawEntity(SRV.e,false)}})(drawMerchant);
+/* polegli znikają z ekipy (zostają w historii gry), dzięki temu jest miejsce dla nowych */
+enterBase=(function(_e){return function(){const dead=G.chars.filter(c=>!c.alive);if(dead.length&&dead.length<G.chars.length){G.usedC=[...(G.usedC||[]),...dead.map(c=>c.cid).filter(Boolean)];if(dead.some(c=>c.main))G.noMain=true;G.chars=G.chars.filter(c=>c.alive)}
+  const r=_e();if(G.noMain&&G.main)G.main.alive=false;return r}})(enterBase);
+statRows=(function(_s){return function(){return _s()+(gStat().saved?statRow('Uratowani ocalali',G.stat.saved):'')+(G.stat.def?statRow('Odparte noce',G.stat.def):'')}})(statRows);
+
+/* --- zlecenia Komisa --- */
+const JOBS=[['tasma',2,4],['czesci',2,3],['leki',2,3],['batteries',2,3],['rope',1,2],['copper_wire',2,3],['nuts_bolts',2,4],['spirit',1,2]];
+function mkJob(){const l=JOBS.filter(j=>ID[j[0]]),[id,a,b]=pick(l),n=a+((R()*(b-a+1))|0),gift=pick([['amunicja',8],['apteczka',1],['mre',2],['srut',4]].filter(g=>ID[g[0]]));G.job={id,n,cr:Math.round(itemVal(id)*n*1.6)+6,gift,on:false}}
+const jobTx=j=>j.n+'× '+ID[j.id].n.toLowerCase();
+{const d=document.createElement('div');d.id='trJob';$('trSay').after(d)}
+renderTrade=(function(_r){return function(){_r();if(!G.job)mkJob();const j=G.job,have=gCount(player.bag,j.id),ok=have>=j.n;
+  $('trJob').innerHTML=`<span><b>Zlecenie:</b> przynieś ${jobTx(j)} (masz ${have}). Zapłata: ${j.cr} kredytu i ${ID[j.gift[0]].n.toLowerCase()} ×${j.gift[1]}.</span><button class="btn sm" ${j.on&&!ok?'disabled':''}>${ok?'Oddaj':j.on?'Przyjęte':'Przyjmij'}</button>`;
+  $('trJob').querySelector('button').onclick=()=>{if(!ok){j.on=true;$('trSay').textContent='Umowa stoi. Znajdziesz mnie na mapie.';return renderTrade()}
+    gTake(player.bag,j.id,j.n);G.merch.credit+=j.cr;const it=mkItem(j.gift[0],j.gift[1]);if(!autoPlace(player.bag,it))placeGrow(G.storage,it);gainXP(player.ch,20);sfx('pick');gStat().jobs=(G.stat.jobs||0)+1;G.job=null;$('trSay').textContent='Solidna robota. Mam już następną.';renderTrade()}}})(renderTrade);
+mSelect=(function(_m){return function(){_m();const s=document.querySelector('#mapSide .mmerch small');if(s&&G.job&&G.job.on)s.textContent='Czeka na zlecenie: '+jobTx(G.job)+'.'}})(mSelect);
+/* --- wskaźnik zagrożenia na mapie --- */
+renderMap=(function(_r){return function(){_r();const n=thr();$('baseStrip').insertAdjacentHTML('beforeend',`<div class="mini thrm"><div><b>Zagrożenie w mieście</b><span class="thr">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span></div></div>`)}})(renderMap);
+(function(){const st=document.createElement('style');st.textContent=`
+.thr{display:flex;gap:4px;margin-top:6px}.thr i{width:26px;height:7px;background:rgba(235,227,210,.15)}.thr i.on{background:var(--blood)}
+#trJob{display:flex;gap:14px;align-items:center;justify-content:space-between;background:rgba(214,162,58,.12);border:1px solid var(--amber);padding:6px 12px;margin:6px 0;font:500 16px/1.3 var(--ui);color:#efe7d4;flex:none}#trJob b{color:var(--amber)}`;document.head.appendChild(st)})();
 
 let last=performance.now();
 /* grading i bloom (WebGL2): chłodniejsza, bardziej kontrastowa noc, ciepły dzień, poświata ognia i lamp */
@@ -6061,7 +6134,7 @@ function glFx(){const n=smooth(phase()),fl=(typeof WX!=='undefined'&&WX.flash)||
   return{time:time,scroll:camX*sc,hz:1-(F[0]-camY)*sc/cv.height,day:1-n,fog:wt==='fog'?wk*.55:0,rain:(wt==='rain'||wt==='storm')?wk:0,bloom:Math.min(1.2,m(.2,.62)+fl*.5),thr:m(.78,.5),knee:.4,gain:[m(1.02,.98),m(1.0,1.0),m(.97,1.05)],lift:[0,m(0,.004),m(0,.016)],sat:m(1.04,.96),con:m(1.02,1.03)}}
 render=(function(_r){return function(){if(GLON){ctx.beginFrame();_r();ctx.endFrame(window.__fxOff?{bloom:0,gain:[1,1,1],lift:[0,0,0],sat:1,con:1}:glFx())}else if(ctx instanceof GL2D){}else _r()}})(render);
 function frame(now){requestAnimationFrame(frame);/* najpierw kolejna klatka: pojedynczy błąd nie może zatrzymać gry */
-  const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);stepSnd();zStepSnd();
+  const dt=clamp((now-last)/1000,0,.05);last=now;update(dt);stepSnd();zStepSnd();
   if(mode==='play'||mode==='menu'||mode==='pause'||mode==='inv'||!document.querySelector('.screen:not([hidden])'))render();
   updHud()}
 requestAnimationFrame(frame);
