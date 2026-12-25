@@ -306,7 +306,7 @@ body.touch .keys{display:none}
 #touch .acts{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:236px;height:156px;pointer-events:none}
 #touch .acts .tb{position:absolute;pointer-events:auto}
 #touch .util{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(188px + env(safe-area-inset-top,0px));display:flex;gap:8px;pointer-events:auto}
-.b-atk{right:0;bottom:0}.b-run{right:92px;bottom:0}.b-sk{right:172px;bottom:4px}.b-ak{right:12px;bottom:94px}.b-a2{right:84px;bottom:98px}
+.b-atk{right:0;bottom:0}.b-run{right:92px;bottom:0}.b-sk{right:172px;bottom:4px}
 .tb{appearance:none;width:64px;height:64px;border-radius:50%;border:1px solid rgba(235,227,210,.3);background:rgba(10,10,11,.55);color:var(--bone);font:700 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;touch-action:none;-webkit-tap-highlight-color:transparent}
 .tb.dir{width:68px;height:68px;font-size:22px}
 .tb.sm{width:44px;height:44px;font-size:9px;letter-spacing:.02em}
@@ -328,8 +328,6 @@ body.touch .hide-touch{display:none}
 #touch .tb.red{background-color:transparent}
 #touch .tb.b-atk{background-image:url(a/ui/btn_atak.webp)}#touch .tb.b-atk:active,#touch .tb.b-atk.on{background-image:url(a/ui/btn_atak_wcisniety.webp)}
 #touch .tb.b-run{background-image:url(a/ui/btn_bieg.webp)}#touch .tb.b-run:active,#touch .tb.b-run.on{background-image:url(a/ui/btn_bieg_wcisniety.webp)}
-#touch .tb.b-ak{background-image:url(a/ui/btn_akcja.webp)}#touch .tb.b-ak:active,#touch .tb.b-ak.on{background-image:url(a/ui/btn_akcja_wcisniety.webp)}
-#touch .tb.b-a2{background-image:url(a/ui/btn_akcja2.webp)}#touch .tb.b-a2:active,#touch .tb.b-a2.on{background-image:url(a/ui/btn_akcja2_wcisniety.webp)}
 #touch .tb.b-sk{background-image:url(a/ui/btn_skradaj.webp)}#touch .tb.b-sk:active,#touch .tb.b-sk.on{background-image:url(a/ui/btn_skradaj_wcisniety.webp)}
 #touch .tb.b-inv{background-image:url(a/ui/btn_plecak.webp)}#touch .tb.b-inv:active,#touch .tb.b-inv.on{background-image:url(a/ui/btn_plecak_wcisniety.webp)}
 #touch .tb.b-swap{background-image:url(a/ui/btn_bron.webp)}#touch .tb.b-swap:active,#touch .tb.b-swap.on{background-image:url(a/ui/btn_bron_wcisniety.webp)}
@@ -341,6 +339,26 @@ body.touch .hide-touch{display:none}
 #sysMenu{background-image:url(a/ui/btn_menu.webp)}#sysMenu:active{background-image:url(a/ui/btn_menu_wcisniety.webp)}#sysSound{background-image:url(a/ui/btn_dzwiek.webp)}#sysSound:active{background-image:url(a/ui/btn_dzwiek_wcisniety.webp)}#sysSound.off{background-image:url(a/ui/btn_dzwiek_wyl.webp)}#sysSound.off:active{background-image:url(a/ui/btn_dzwiek_wyl_wcisniety.webp)}.sysb:hover{filter:brightness(1.12)}
 #rotate{position:absolute;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;font:700 30px var(--display);padding:30px;z-index:200}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}#banner,#tip{transition:none}}
+/* przyciski z opisem: strzałki góra/dół po lewej (schody, rynny, drabiny), akcje po prawej */
+#touch .vert{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+#touch .ctx{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(99px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+.vb,.ab{appearance:none;border:0;padding:0;background:none;display:flex;align-items:center;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;color:#fff;font:700 18px/1.08 var(--ui);text-align:left}
+.vb[hidden],.ab[hidden]{display:none}
+.vb i,.ab i{flex:none;width:64px;height:64px;border-radius:50%;background:url(a/ui/btn_gora.webp) center/contain no-repeat;box-shadow:0 3px 10px rgba(0,0,0,.45);position:relative;z-index:1;display:flex;align-items:center;justify-content:center}
+.vb.dn i{background-image:url(a/ui/btn_dol.webp)}
+.ab i{width:52px;height:52px;background-image:url(a/ui/btn_pusty.webp)}
+.ab i svg{width:31px;height:31px;fill:none;stroke:#f1ead9;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}
+.vb span,.ab span{background:rgba(8,8,9,.88);border:2px solid var(--amber);max-width:170px;text-shadow:0 1px 2px #000}
+.vb span{border-left:0;border-radius:0 8px 8px 0;margin-left:-14px;padding:8px 12px 8px 21px}
+.ab span{border-right:0;border-radius:8px 0 0 8px;margin-right:-14px;padding:4px 21px 4px 12px}
+.vb.off{opacity:.38;pointer-events:none}.vb.off span{display:none}
+.vb:not(.off) i,.ab i{outline:2px solid var(--amber);outline-offset:-1px}
+.vb:active i{background-image:url(a/ui/btn_gora_wcisniety.webp)}.vb.dn:active i{background-image:url(a/ui/btn_dol_wcisniety.webp)}.ab:active i{background-image:url(a/ui/btn_pusty_wcisniety.webp)}
+.vb:active span,.ab:active span{background:#5a4312}
+.ab.risk span,.ab.risk i{border-color:#e0523c;outline-color:#e0523c}
+#touch .b-atk.killrdy{outline:3px solid var(--amber);outline-offset:1px}
+@media (max-height:439px){#touch .util{top:calc(146px + env(safe-area-inset-top,0px));right:calc(176px + env(safe-area-inset-right,0px))}}
+@media (max-height:399px){#touch .util{top:calc(124px + env(safe-area-inset-top,0px))}.vb i{width:54px;height:54px}.vb,.ab{font-size:16px}.ab i{width:46px;height:46px}#touch .vert{gap:3px}#touch .ctx{bottom:calc(100px + env(safe-area-inset-bottom,0px));gap:3px}}
 /* ekran mapy: całość mieści się na jednym ekranie, bez przewijania */
 #map{overflow:hidden;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
 #map .wrap{height:100%;max-width:none;display:flex;flex-direction:column;gap:8px}
@@ -404,14 +422,21 @@ body.touch .hide-touch{display:none}
       <button class="tb dir" data-hold="left" aria-label="W lewo">◀</button>
       <button class="tb dir" data-hold="right" aria-label="W prawo">▶</button>
     </div>
+    <div class="vert">
+      <button class="vb" id="vbUp2" data-press="tup2" hidden><i></i><span></span></button>
+      <button class="vb" id="vbUp" data-press="tup" aria-label="W górę"><i></i><span></span></button>
+      <button class="vb dn" id="vbDown" data-press="tdown" aria-label="W dół"><i></i><span></span></button>
+    </div>
+    <div class="ctx">
+      <button class="ab" id="abB" data-press="interact2" hidden><span></span><i></i></button>
+      <button class="ab" id="abA" data-press="interact" hidden><span></span><i></i></button>
+    </div>
     <div class="util">
       <button class="tb sm b-inv" data-press="inv" aria-label="Plecak">Plecak</button>
       <button class="tb sm b-swap" data-press="swap" aria-label="Zmień broń">Broń</button>
       <button class="tb sm b-band" data-press="bandage" aria-label="Bandaż">Bandaż</button>
     </div>
     <div class="acts">
-      <button class="tb mid b-a2" data-press="interact2" aria-label="Akcja 2">Akcja 2</button>
-      <button class="tb mid b-ak" data-press="interact" aria-label="Akcja">Akcja</button>
       <button class="tb mid b-sk" id="tbCrouch" data-press="crouch" aria-label="Skradaj się">Skradaj</button>
       <button class="tb big b-run" data-hold="run" aria-label="Bieg">Bieg</button>
       <button class="tb big red b-atk" data-press="attack" aria-label="Atak">Atak</button>
@@ -472,12 +497,13 @@ body.touch .hide-touch{display:none}
         <div class="keys">
           <kbd>A / D</kbd><span>Ruch · <kbd>Shift</kbd> bieg (głośny) · <kbd>C</kbd> skradanie</span>
           <kbd>Spacja</kbd><span>Atak · od tyłu: ciche zabójstwo</span>
-          <kbd>E</kbd><span>Akcja: przeszukaj, drzwi, schody, wspinaczka</span>
+          <kbd>E</kbd><span>Akcja: przeszukaj, drzwi, ukryj się</span>
+          <kbd>W / S</kbd><span>W górę / w dół: schody, rynny, drabiny</span>
           <kbd>G</kbd><span>Druga akcja: dziurka od klucza, zeskok</span>
           <kbd>Tab</kbd><span>Plecak · <kbd>H</kbd> bandaż · <kbd>R</kbd> broń z plecaka</span>
           <kbd>Esc</kbd><span>Pauza i menu</span>
         </div>
-        <p class="lead" style="font-size:15px;margin:0">Na telefonie: strzałki po lewej to ruch, po prawej akcje. Graj w poziomie.</p>
+        <p class="lead" style="font-size:15px;margin:0">Na telefonie: strzałki po lewej to ruch oraz wchodzenie i schodzenie (schody, rynny, drabiny). Po prawej pojawiają się akcje z opisem, co robią. Graj w poziomie.</p>
       </div>
     </div>
   </div>
@@ -1978,10 +2004,12 @@ function toast(html,ms=2600){const el=document.createElement('div');el.className
   while($('toasts').children.length>3)$('toasts').firstChild.remove();setTimeout(()=>el.remove(),ms)}
 let bannerT=0;
 function showState(t,label='Nowy stan:'){$('bannerT').textContent=t;$('banner').querySelector('small').textContent=label;$('banner').classList.add('on');bannerT=2.8}
-const TIPS=['Budynki są zamknięte. Przy drzwiach G pozwala podglądać przez dziurkę od klucza albo otwór na listy. Po rynnie i drabinie wejdziesz na dach albo przez okno.','Podejdź do zombie od tyłu po cichu (C) i naciśnij Spację, żeby zabić je bezgłośnie.',
+const TCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+const TIPS=[TCH?'Budynki są zamknięte. Przy drzwiach możesz najpierw podejrzeć, co jest w środku. Po rynnie, drabinie i schodach chodzisz strzałkami w górę i w dół po lewej.':'Budynki są zamknięte. Przy drzwiach G pozwala podglądać przez dziurkę od klucza albo otwór na listy. W i S to wspinaczka i schody: w górę i w dół.',
+  TCH?'Skradaj się do zombie od tyłu. Gdy przycisk ataku się podświetli, zabijesz je bezgłośnie.':'Podejdź do zombie od tyłu po cichu (C) i naciśnij Spację, żeby zabić je bezgłośnie.',
   'Bieg i otwarta walka robią hałas. Pierścienie na ziemi pokazują, jak daleko niesie się dźwięk.',
-  'Za wrakiem auta czy stosem opon naciśnij E, żeby się ukryć. Ciemne miejsca też pomagają.',
-  'Po przeszukaniu otwiera się zawartość pojemnika. Przeciągnij rzeczy do plecaka. Tab otwiera plecak w każdej chwili.',
+  'Za wrakiem auta czy stosem opon '+(TCH?'dotknij „Ukryj się”.':'naciśnij E, żeby się ukryć.')+' Ciemne miejsca też pomagają.',
+  'Po przeszukaniu otwiera się zawartość pojemnika. Przeciągnij rzeczy do plecaka. '+(TCH?'Przycisk z plecakiem otwiera go':'Tab otwiera plecak')+' w każdej chwili.',
   'O 20:00 zapada noc. Wyjście do bazy jest na lewym końcu ulicy.'];
 let tipI=0,tipT=0;
 function nextTip(){const el=$('tip');if(tipI>=TIPS.length||G.day>1||!S.hints){el.classList.add('off');return}el.textContent=TIPS[tipI++];el.classList.remove('off');tipT=9}
@@ -1989,7 +2017,7 @@ function nextTip(){const el=$('tip');if(tipI>=TIPS.length||G.day>1||!S.hints){el
 /* ---------- input ---------- */
 const hold={left:false,right:false,run:false};
 const KEYH={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'run',ShiftRight:'run'};
-const KEYP={KeyC:'crouch',ControlLeft:'crouch',KeyS:'crouch',ArrowDown:'crouch',KeyE:'interact',KeyW:'interact',ArrowUp:'interact',
+const KEYP={KeyC:'crouch',ControlLeft:'crouch',KeyS:'down',ArrowDown:'down',KeyE:'interact',KeyW:'up',ArrowUp:'up',
   Space:'attack',KeyF:'attack',KeyG:'interact2',KeyJ:'attack',KeyH:'bandage',KeyR:'swap',KeyQ:'swap',Tab:'inv',KeyI:'inv',Escape:'pause',KeyP:'pause'};
 addEventListener('keydown',e=>{
   if(drag&&e.code==='KeyR'){e.preventDefault();dragRotate();return}
@@ -2013,6 +2041,9 @@ function press(a){
   if(a==='attack')return doAttack();
   if(a==='interact')return doInteract(0);
   if(a==='interact2')return doInteract(1);
+  if(a==='up')return void doSlot('up','a');
+  if(a==='down'){if(!doSlot('down'))press('crouch');return}
+  if(a==='tup'||a==='tup2'||a==='tdown')return void doSlot(a.slice(1));
   if(a==='bandage')return useBandage();
   if(a==='swap')return swapWeapon();
 }
@@ -2222,22 +2253,31 @@ function interactTargets(){
   if(rb&&(p.x<=rb.x0+40||p.x>=rb.x1-40)){const side=p.x<(rb.x0+rb.x1)/2?-1:1,h=F[0]-F[p.f],m=h/80;
     o.push({x:p.x,pri:2,label:`Zeskocz z dachu (${m.toFixed(1)} m${m>=6?', śmiertelnie':m>=4?', groźnie':''})`,act:()=>startFall(p,side>0?rb.x1+48:rb.x0-48,h)})}
   for(const w of wins)if(p.f===w.f&&Math.abs(p.x-(w.x+44))<40)o.push({x:w.x+44,pri:2,label:'Wyskocz przez okno (3 m)',act:()=>{if(!w.open){w.open=true;sfx('door',p.x)}startFall(p,w.x-48,F[0]-F[w.f])}});
-  for(const st of STAIRS){if(p.f===st.f0&&Math.abs(p.x-st.x0)<40)o.push({x:st.x0,label:st.lu||'Wejdź na piętro',act:()=>{p.x=st.x0;startStair(p,st,true)}});
-    if(p.f===st.f1&&Math.abs(p.x-st.x1)<40)o.push({x:st.x1,label:st.ld||'Zejdź na dół',act:()=>{p.x=st.x1;startStair(p,st,false)}})}
+  for(const st of STAIRS){if(p.f===st.f0&&Math.abs(p.x-st.x0)<40)o.push({x:st.x0,v:1,label:st.lu||'Wejdź na piętro',act:()=>{p.x=st.x0;startStair(p,st,true)}});
+    if(p.f===st.f1&&Math.abs(p.x-st.x1)<40)o.push({x:st.x1,v:-1,label:st.ld||'Zejdź na dół',act:()=>{p.x=st.x1;startStair(p,st,false)}})}
   for(const u of uses)if(!u.done&&u.f===p.f&&Math.abs(u.x-p.x)<(u.r||60))o.push({x:u.x,label:u.label,act:()=>{if(u.once)u.done=true;u.act()}});
   for(const d of doors)if(d.f===p.f&&Math.abs(d.x-p.x)<50){o.push({x:d.x,label:d.open?'Zamknij drzwi':'Otwórz drzwi',act:()=>toggleDoor(d)});
     if(!d.open&&d.b&&!d.b.revealed&&bAt(p.x,p.f)!==d.b)o.push({x:d.x,pri:1,label:peekLabel(d),act:()=>startPeek(d)})}
   for(const c of climbs){
-    if(p.f===c.f0&&Math.abs(p.x-c.x0)<40)o.push({x:c.x0,label:c.up,act:()=>startClimb(p,c,1)});
-    if(p.f===c.f1&&Math.abs(p.x-c.x1)<40)o.push({x:c.x1,label:c.down,act:()=>startClimb(p,c,-1)});}
+    if(p.f===c.f0&&Math.abs(p.x-c.x0)<40)o.push({x:c.x0,v:1,top:F[c.f1],label:c.up,act:()=>startClimb(p,c,1)});
+    if(p.f===c.f1&&Math.abs(p.x-c.x1)<40)o.push({x:c.x1,v:-1,label:c.down,act:()=>startClimb(p,c,-1)});}
   for(const c of containers)if(c.f===p.f&&Math.abs(c.x-p.x)<55&&(!c.searched||c.grid.items.length))
     o.push({x:c.x,label:c.searched?'Otwórz: '+c.name:'Przeszukaj: '+c.name,act:()=>{if(c.searched){hold.left=hold.right=false;openRaidInv(c)}else{p.search={c,t:0,nt:.2,dur:c.dur*p.searchM};p.crouch=true}}});
   for(const h of hides)if(h.f===p.f&&Math.abs(h.x-p.x)<70)o.push({x:h.x,label:p.hidden===h?'Wyjdź z ukrycia':'Ukryj się: '+h.name,act:()=>toggleHide(h)});
   o.sort((a,b)=>(a.pri||0)-(b.pri||0)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
   return o;
 }
-function interactPair(){const o=interactTargets();if(!o.length)return[];const a=o[0];const b=o.slice(1).find(t=>Math.abs(t.x-a.x)<70&&t.label!==a.label);return b?[a,b]:[a]}
-function doInteract(i){const p=player;if(p.stair||p.kill||p.atk>0||p.bandage>0||p.climb||p.fallJ)return;if(p.peek){p.peek=null;return}if(p.search){p.search=null;return}const t=interactPair()[i];if(t)t.act()}
+/* podział akcji na przyciski: w górę (do dwóch), w dół i zwykłe. Skoki (pri 2) nigdy nie trafiają na główny przycisk */
+function actionSlots(){const p=player,o=interactTargets(),near=l=>l.slice().sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
+  const up=near(o.filter(t=>t.v>0)).slice(0,2).sort((a,b)=>(b.top||0)-(a.top||0)),down=near(o.filter(t=>t.v<0))[0]||null;
+  const r=o.filter(t=>!t.v),jump=t=>/skocz /.test(t.label);
+  const a=r.find(t=>!jump(t))||null,b=r.find(t=>t!==a&&(!a||Math.abs(t.x-a.x)<70&&t.label!==a.label))||null;
+  return{up:up[0]||null,up2:up[1]||null,down,a,b}}
+function actBusy(p){return!!(p.stair||p.kill||p.atk>0||p.bandage>0||p.climb||p.fallJ)}
+function actCancel(p){if(p.peek){p.peek=null;return true}if(p.search){p.search=null;return true}return false}
+function doSlot(...ks){const p=player;if(actBusy(p)||actCancel(p))return true;const s=actionSlots();for(const k of ks)if(s[k]){s[k].act();return true}return false}
+/* E: główna akcja, a gdy jej nie ma – schody i wspinaczka; G: druga akcja albo druga droga w górę */
+function doInteract(i){i?doSlot('b','up2'):doSlot('a','up','down')}
 function startFall(e,tx,h){e.fallJ={t:0,fx:e.x,fy:e.y,tx,ty:F[0],dur:.3+Math.sqrt(h)/30,h};e.crouch=false;e.hidden=null;e.search=null;e.peek=null}
 function updFall(e,dt){const j=e.fallJ;j.t+=dt;const k=clamp(j.t/j.dur,0,1);e.x=lerp(j.fx,j.tx,Math.min(1,k*1.6));e.y=j.fy+(j.ty-j.fy)*k*k;e.moving=false;e.walkP+=dt*14;
   if(k>=1){e.fallJ=null;e.f=0;e.y=F[0];land(e,j.h)}}
@@ -3530,7 +3570,7 @@ function drawPeekCone(s){const pk=player.peek,d=pk.d,b=d.b,dir=d.x===b.x0?1:-1,m
   const g=c.createLinearGradient(ax,0,fx,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,.15)');g.addColorStop(1,'rgba(0,0,0,.75)');c.fillStyle=g;c.fillRect(Math.min(ax,fx),0,Math.abs(fx-ax),cv.height);
   c.lineWidth=18*s;c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.moveTo(ax,Y(ay)-h0);c.lineTo(fx,Y(top));c.moveTo(ax,Y(ay)+h0);c.lineTo(fx,Y(bot));c.stroke();c.restore();
   c.fillStyle='#ebe3d2';c.font=`600 ${Math.round(15*dpr)}px "Barlow Semi Condensed",Arial,sans-serif`;c.textAlign='center';
-  c.fillText((mail?'Otwór na listy':'Dziurka od klucza')+' · ruch albo E kończy',cv.width/2,cv.height-30*dpr)}
+  c.fillText((mail?'Otwór na listy':'Dziurka od klucza')+' · '+(isTouch?'ruch':'ruch albo E')+' kończy',cv.width/2,cv.height-30*dpr)}
 
 /* ================= BUDYNKI Z WEJŚCIEM OD FRONTU: stoją w tle, wchodzi się i wychodzi tylko drzwiami frontowymi ================= */
 /* wnętrze dostaje własne numery pięter (te same wysokości co parter i piętro), więc ulica i środek się nie mieszają */
@@ -3565,7 +3605,7 @@ function drawFrontExit(b){if(!b.revealed)return;const fw=DOORDEF[b.door][1]*AS*D
   const g=c.createRadialGradient(b.fx,F[0]+10,4,b.fx,F[0]+10,70);g.addColorStop(0,'rgba(255,230,180,.22)');g.addColorStop(1,'rgba(255,230,180,0)');c.fillStyle=g;c.fillRect(b.fx-70,F[0]-40,140,70)}
 
 /* wstępne wczytanie grafik przycisków (także wciśniętych), żeby nie mrugały przy pierwszym dotyku */
-for(const n of['atak','bieg','akcja','akcja2','skradaj','plecak','bron','bandaz','lewo','prawo','menu','dzwiek','dzwiek_wyl'])for(const v of['','_wcisniety'])loadImg('a/ui/btn_'+n+v+'.webp');
+for(const n of['atak','bieg','gora','dol','pusty','skradaj','plecak','bron','bandaz','lewo','prawo','menu','dzwiek','dzwiek_wyl'])for(const v of['','_wcisniety'])loadImg('a/ui/btn_'+n+v+'.webp');
 
 /* ================= DOŚWIADCZENIE, POZIOMY I UMIEJĘTNOŚCI ================= */
 /* każdy ocalały: 3 wspólne umiejętności + 1 własna (z życiorysu). 1 punkt za poziom, maks. poziom 10, maks. 3 stopnie na umiejętność,
@@ -3700,7 +3740,7 @@ updHud=(function(_u){let last='';return function(){_u();const ch=player&&player.
 (function(){const fix=()=>{const d=Math.min(window.devicePixelRatio||1,2);if(Math.abs(cv.width-Math.round(innerWidth*d))>2||Math.abs(cv.height-Math.round(innerHeight*d))>2)resize()};
   addEventListener('orientationchange',()=>setTimeout(fix,250));if(window.visualViewport)visualViewport.addEventListener('resize',fix);setInterval(fix,400);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,100)})})();
-const GAME_VER='0.21.0';
+const GAME_VER='0.22.0';
 (function(){for(const id of['menu','pause']){const el=$(id);if(!el)continue;const v=document.createElement('div');v.className='gver';v.textContent='wersja '+GAME_VER;el.appendChild(v)}
   const st=document.createElement('style');st.textContent='.gver{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 12px "Barlow Semi Condensed",Arial,sans-serif;color:#8f877a;letter-spacing:.04em;pointer-events:none}';document.head.appendChild(st)})();
 
@@ -5258,6 +5298,27 @@ function renderLight(){
     l.fillStyle=`rgba(0,0,0,${wa})`;l.fillRect(p.x,top,p.w,p.t==='rolldoor'?78:p.t==='gwindow'?120:90)}}
   l.globalCompositeOperation='source-over';
 }
+/* opisy i ikony przycisków dotykowych */
+const ACT_T=[[/^Wspinaj się po rynnie/,'Po rynnie'],[/^Wejdź po drabinie/,'Po drabinie'],[/^Zejdź po rynnie/,'Rynną na dół'],[/^Zejdź po drabinie/,'Drabiną na dół'],[/^Wyjdź oknem na rynnę/,'Rynną na dół'],
+  [/^(Wejdź na piętro|Wejdź schodami wyżej)/,'Schodami w górę'],[/^(Zejdź na dół|Zejdź schodami niżej)/,'Schodami w dół'],[/^Wyjdź przez właz na dach/,'Na dach przez właz'],[/^Zejdź przez właz/,'Przez właz na dół'],[/^Wespnij się do świetlika/,'Na dach przez świetlik'],[/^Zejdź przez świetlik/,'Przez świetlik na dół'],
+  [/^Podglądaj przez .*/,'Podejrzyj wnętrze'],[/^Wejdź frontowymi drzwiami/,'Wejdź do środka'],[/^Wyjdź frontowymi drzwiami/,'Wyjdź na ulicę'],[/^Zeskocz z dachu .*śmiertelnie\)/,'Skocz z dachu: śmierć!'],[/^Zeskocz z dachu .*groźnie\)/,'Skocz z dachu: groźne'],[/^Zeskocz z dachu/,'Skocz z dachu'],[/^Wyskocz przez okno/,'Skocz z okna']];
+function actText(l){for(const[r,t]of ACT_T)if(r.test(l))return l.replace(r,t).replace(/(\d) m/,'$1\u00a0m');return l}
+const ACT_I={drzwi:'M6 21V3h12v18M3 21h18M14.5 12v1.5',otwarte:'M4 21V3h15v18M4 3l8 3v17l-8-2M2 21h2M12 21h10M9.5 13v1.5',oko:'M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',lupa:'M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
+  ukryj:'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20L20 4',skok:'M3 4h7v5M15 5v13M10 13l5 5 5-5M7 22h14',lozko:'M2 19V6M2 16h20v3M22 16v-3a3 3 0 0 0-3-3h-9v6M6 10.5h.01',garnek:'M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM1.5 10h21M9 6.5V4M15 6.5V4',
+  narz:'M14.5 6a4.5 4.5 0 0 1 6-2l-3 3 .5 2 2 .5 3-3a4.5 4.5 0 0 1-6 5.5L8 21l-4-4 9-9z',lek:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',skrzynia:'M3 9l2-5h14l2 5v11H3zM3 9h18M10 9v4h4V9',mapa:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',ogien:'M12 2s7 7.5 7 12.5a7 7 0 0 1-14 0C5 9.500 12 2 12 2z',
+  rozbierz:'M5 5l14 14M19 5L5 19',ludzie:'M9 4a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18.500 14.500c2 .8 3 2.700 3 5.500',czytaj:'M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14',plus:'M12 4v16M4 12h16',
+  dlon:'M8 13V5.500a1.500 1.500 0 0 1 3 0V11M11 11V4a1.500 1.500 0 0 1 3 0v7M14 11V5.500a1.500 1.500 0 0 1 3 0V14c0 4.500-2 7-5.500 7-3 0-4.500-1.500-6-4l-2-3.500c-.6-1.200 1-2.200 2-1.200L8 15'};
+const ACT_K=[[/^(Przerwij|Przestań|Rozbierz)/,'rozbierz'],[/^Otwórz drzwi|^Wejdź front/,'otwarte'],[/^Zamknij drzwi/,'drzwi'],[/^Wyjdź front/,'otwarte'],[/^Podgl/,'oko'],[/^Przeszukaj/,'lupa'],[/^Ukryj|^Wyjdź z ukrycia/,'ukryj'],[/skocz /,'skok'],[/^Połóż|^Prześpij|^Odpocznij/,'lozko'],[/uchenk|iecyk|gotuj/,'garnek'],
+  [/medyczn/i,'lek'],[/warsztat|napraw$/i,'narz'],[/magazyn|^Otwórz: /i,'skrzynia'],[/mapa/,'mapa'],[/ogień|deszczówk/,'ogien'],[/^Przejmij|Komis/,'ludzie'],[/^Przeczytaj/,'czytaj'],[/^Zbuduj|^Postaw/,'plus']];
+const actIcon=l=>{for(const[r,k]of ACT_K)if(r.test(l))return k;return'dlon'};
+function setActBtn(id,label){const b=$(id),key=label||'';if(b._k===key)return;b._k=key;const vert=b.classList.contains('vb');
+  if(vert&&id!=='vbUp2')b.classList.toggle('off',!label);else b.hidden=!label;if(!label)return;
+  const t=actText(label);b.lastElementChild.tagName==='SPAN'?b.lastElementChild.textContent=t:b.firstElementChild.textContent=t;b.setAttribute('aria-label',t);
+  if(!vert){b.querySelector('i').innerHTML='<svg viewBox="0 0 24 24"><path d="'+ACT_I[actIcon(label)]+'"/></svg>';b.classList.toggle('risk',/skocz /.test(label))}}
+function syncActs(){const p=player;let s={};
+  if(p&&!p.dead&&!p.stair&&!p.kill&&!p.climb&&!p.fallJ)s=p.peek?{a:{label:'Przestań podglądać'}}:p.search?{a:{label:'Przerwij szukanie'}}:actionSlots();
+  const L=k=>s[k]?s[k].label:null;setActBtn('vbUp',L('up'));setActBtn('vbUp2',L('up2'));setActBtn('vbDown',L('down'));setActBtn('abA',L('a'));setActBtn('abB',L('b'));
+  const kt=p&&!p.dead&&!actBusy(p)&&!p.search&&!p.peek&&!curW().ranged&&killTarget();document.querySelector('#touch .b-atk').classList.toggle('killrdy',!!kt)}
 function pill(x,y,key,text){
   const c=ctx;c.font='600 15px "Barlow Semi Condensed",Arial,sans-serif';const tw=c.measureText(text).width;const kw=key?26:0,w=tw+kw+20,h=28;
   c.fillStyle='rgba(10,10,11,.84)';rr(x-w/2,y-h,w,h,4);c.fill();c.strokeStyle='rgba(235,227,210,.2)';c.lineWidth=1;c.stroke();
@@ -5268,7 +5329,7 @@ function drawOverlays(){
   const c=ctx,p=player;
   for(const r of(S.rings?rings:[])){if(r.x<camX-r.max||r.x>camX+viewW+r.max)continue;c.strokeStyle=r.loud?`rgba(220,90,60,${r.life*.7})`:`rgba(214,162,58,${r.life*.6})`;c.lineWidth=2;c.beginPath();c.ellipse(r.x,r.y+4,r.r,r.r*.12,0,0,7);c.stroke()}
   for(const q of parts){if(q.k==='b'){c.fillStyle='#6e0f0a';c.fillRect(q.x,q.y,q.r,q.r)}else if(q.k==='flash'){c.fillStyle='rgba(255,220,150,.9)';c.beginPath();c.arc(q.x,q.y,14,0,7);c.fill()}}
-  if(mode!=='play'||!p)return;
+  if(mode!=='play'||!p)return;if(isTouch)syncActs();
   c.textAlign='center';
   for(const z of zombies){if(z.dead||Math.abs(z.x-camX-viewW/2)>viewW)continue;const zb=bAt(z.x,z.f);if(zb&&!zb.revealed&&!(p.peek&&p.peek.b===zb))continue;const hy=z.y+z.z-178;
     if(z.state==='chase'||z.state==='attack'){c.font='700 30px "Crimson Pro",Georgia,serif';c.fillStyle='#d9432e';c.fillText('!',z.x,hy)}
@@ -5279,8 +5340,9 @@ function drawOverlays(){
   if(p.bandage>0){c.strokeStyle='#ebe3d2';c.lineWidth=4;c.beginPath();c.arc(p.x,p.y-190,14,-Math.PI/2,-Math.PI/2+(1-p.bandage/1.4)*Math.PI*2);c.stroke()}
   if(!p.stair&&!p.kill&&!p.search&&p.atk<=0&&p.bandage<=0&&!p.climb&&!p.peek){
     const kt=killTarget();
-    if(kt&&!curW().ranged)pill(kt.x,kt.y-180,isTouch?'':'SPC','Ciche zabójstwo');
-    else{const pr=interactPair();if(pr[0])pill(pr[0].x,p.y-176-(pr[1]?34:0),isTouch?'1':'E',pr[0].label);if(pr[1])pill(pr[0].x,p.y-176,isTouch?'2':'G',pr[1].label)}
+    if(kt&&!curW().ranged){const k=isTouch?1.7:1;c.save();c.translate(kt.x,kt.y-180);c.scale(k,k);pill(0,0,isTouch?'':'SPC','Ciche zabójstwo');c.restore()}
+    else if(!isTouch){const s=actionSlots(),l=[['W',s.up2&&s.b?null:s.up2],['W',s.up],['S',s.down],['E',s.a],['G',s.b]].filter(q=>q[1]);if(l[0]&&l[0][1]===s.up2)l[0][0]='G';
+      const x=(s.a||s.b||s.up||s.down||p).x;l.forEach((q,i)=>pill(x,p.y-176-34*(l.length-1-i),q[0],q[1].label))}
   }
 }
 function drawDecals(){const c=ctx;c.fillStyle='rgba(70,8,6,.75)';for(const d of decals){if(d.x<camX-60||d.x>camX+viewW+60)continue;c.beginPath();c.ellipse(d.x,d.y,d.r,d.r*.28,0,0,7);c.fill()}}
@@ -5323,7 +5385,7 @@ function render(){
   if(false){const pk=player.peek;const cx=(pk.cx-camX)*s,cy=(470-camY)*s,R=cv.height*.2;
     ctx.fillStyle='rgba(0,0,0,.95)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.moveTo(cx+R,cy-R*.35);ctx.arc(cx,cy-R*.35,R,0,Math.PI*2);
     ctx.moveTo(cx-R*.5,cy+R*.3);ctx.lineTo(cx-R*1.05,cy+R*2.2);ctx.lineTo(cx+R*1.05,cy+R*2.2);ctx.lineTo(cx+R*.5,cy+R*.3);ctx.closePath();ctx.fill('evenodd');
-    ctx.fillStyle='#ebe3d2';ctx.font=`600 ${Math.round(15*dpr)}px "Barlow Semi Condensed",Arial,sans-serif`;ctx.textAlign='center';ctx.fillText('Dziurka od klucza · ruch albo E kończy',cv.width/2,cv.height-30*dpr)}
+    ctx.fillStyle='#ebe3d2';ctx.font=`600 ${Math.round(15*dpr)}px "Barlow Semi Condensed",Arial,sans-serif`;ctx.textAlign='center';ctx.fillText('Dziurka od klucza · '+(isTouch?'ruch':'ruch albo E')+' kończy',cv.width/2,cv.height-30*dpr)}
   const vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
   ctx.globalAlpha=.05;ctx.globalCompositeOperation='overlay';const gp=ctx.createPattern(grainCv,'repeat');ctx.translate((R()*256)|0,(R()*256)|0);ctx.fillStyle=gp;ctx.fillRect(-256,-256,cv.width+256,cv.height+256);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   const chased=mode==='play'&&zombies.some(z=>!z.dead&&(z.state==='chase'||z.state==='attack'));
